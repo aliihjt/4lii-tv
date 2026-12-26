@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Web</title>
+<style>
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#141414;color:#f4f4f4;font-family:"LG Display","Museo Sans",Arial,sans-serif}
+#top{height:120px;padding:0 56px;background:#c62828;display:flex;display:-webkit-flex;-webkit-align-items:center;align-items:center}
+#top h1{margin:0 32px 0 0;font-size:36px;font-weight:600}
+#url{-webkit-flex:1;flex:1;height:60px;font-size:26px;padding:0 20px;border:3px solid transparent;background:#fff;color:#111;outline:none}
+#url.sel{border-color:#f2c230;box-shadow:0 0 0 4px #f2c230}
+#grid{padding:36px 56px 0;display:flex;display:-webkit-flex;flex-wrap:wrap;-webkit-flex-wrap:wrap}
+.tile{width:262px;height:148px;margin:0 20px 22px 0;background:#262626;display:flex;display:-webkit-flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:center;justify-content:center;padding:0 24px;box-sizing:border-box;border:4px solid transparent}
+.tile:nth-child(4n){margin-right:0}
+.tile b{font-size:30px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile span{font-size:19px;color:#a8a8a8;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.sel{border-color:#f2c230;background:#3a3a3a}
+.tile.add b{color:#f2c230}
+#help{position:absolute;left:0;right:0;bottom:0;height:56px;line-height:56px;padding:0 56px;background:#0c0c0c;font-size:20px;color:#a8a8a8}
+#help b{color:#f4f4f4}
+#toast{position:absolute;top:140px;right:56px;background:#2e7d32;color:#fff;padding:14px 22px;font-size:22px;display:none}
+</style>
+</head>
+<body>
+<div id="top"><h1>Web</h1><input id="url" type="text" placeholder="Type a website address, then OK" autocomplete="off" spellcheck="false"></div>
+<div id="grid"></div>
+<div id="help"><b>OK</b> open in the TV browser &nbsp; <b>Up</b> to the address bar &nbsp; <b>Red</b> remove your shortcut</div>
+<div id="toast"></div>
+<script>
+(function () {
+  var BUILTIN = [
+    { t: 'Google', u: 'https://www.google.com' },
+    { t: 'Instagram', u: 'https://www.instagram.com' },
+    { t: 'TikTok', u: 'https://www.tiktok.com' },
+    { t: 'GitHub', u: 'https://github.com' },
+    { t: 'YouTube', u: 'https://m.youtube.com' },
+    { t: 'Wikipedia فارسی', u: 'https://fa.m.wikipedia.org' },
+    { t: 'Wikipedia English', u: 'https://en.m.wikipedia.org' },
+    { t: 'Reddit (light)', u: 'https://old.reddit.com' },
+    { t: 'Aparat', u: 'https://www.aparat.com' },
+    { t: 'Telegram', u: 'https://web.telegram.org' }
+  ];
+  var KEY = 'alii.web.shortcuts';
+  var mine = [];
+  try { mine = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+  var sel = 0, inUrl = false;
+  var $ = function (id) { return document.getElementById(id); };
+  var urlBox = $('url');
+
+  function tiles() { return BUILTIN.concat(mine.map(function (m) { return { t: m.t, u: m.u, mine: true }; })).concat([{ t: '+ Add', u: 'Save the typed address', add: true }]); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function host(u) { return u.replace(/^https?:\/\//, '').replace(/\/.*$/, ''); }
+  function toast(t) { var el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { el.style.display = 'none'; }, 2500); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) {} }
+  function normal(u) {
+    u = (u || '').trim();
+    if (!u) return '';
+    if (!/^[a-z]+:\/\//i.test(u)) u = /\s/.test(u) || u.indexOf('.') < 0 ? 'https://www.google.com/search?q=' + encodeURIComponent(u) : 'https://' + u;
+    return u;
+  }
+
+  function render() {
+    var ts = tiles();
+    if (sel >= ts.length) sel = ts.length - 1;
+    $('grid').innerHTML = ts.map(function (x, i) {
+      return '<div class="tile' + (x.add ? ' add' : '') + (!inUrl && i === sel ? ' sel' : '') + '"><b>' + esc(x.t) + '</b><span>' + esc(x.add ? x.u : host(x.u)) + '</span></div>';
+    }).join('');
+    urlBox.className = inUrl ? 'sel' : '';
+  }
+
+  function launch(u) {
+    toast('Opening ' + host(u) + '…');
+    try {
+      var b = new PalmServiceBridge();
+      b.onservicecallback = function (msg) { var r = {}; try { r = JSON.parse(msg); } catch (e) {} if (r.returnValue === false) toast('Could not open the browser: ' + (r.errorText || '')); };
+      b.call('luna://com.webos.applicationManager/launch', JSON.stringify({ id: 'com.webos.app.browser', params: { target: u } }));
+      window.lastBridge = b;
+    } catch (e) { window.open(u, '_blank'); }
+  }
+
+  function activate() {
+    var x = tiles()[sel];
+    if (x.add) {
+      var u = normal(urlBox.value);
+      if (!u || u.indexOf('google.com/search') > 0) { toast('Type an address in the bar first'); return; }
+      mine.push({ t: host(u).replace(/^www\./, ''), u: u }); save(); urlBox.value = ''; sel = tiles().length - 2; render(); toast('Shortcut saved');
+    } else launch(x.u);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode, n = tiles().length;
+    if (inUrl) {
+      if (k === 13) { e.preventDefault(); var u = normal(urlBox.value); if (u) launch(u); }
+      else if (k === 40) { e.preventDefault(); inUrl = false; urlBox.blur(); render(); }
+      else if (k === 461 || k === 27) { e.preventDefault(); inUrl = false; urlBox.blur(); render(); }
+      return;
+    }
+    if (k === 37) sel = Math.max(0, sel - 1);
+    else if (k === 39) sel = Math.min(n - 1, sel + 1);
+    else if (k === 40) sel = Math.min(n - 1, sel + 4);
+    else if (k === 38) { if (sel < 4) { inUrl = true; urlBox.focus(); } else sel -= 4; }
+    else if (k === 13) { e.preventDefault(); activate(); return; }
+    else if (k === 403) { var x = tiles()[sel]; if (x.mine) { mine.splice(sel - BUILTIN.length, 1); save(); toast('Shortcut removed'); } }
+    else if (k === 461 || k === 8 || k === 27) { e.preventDefault(); try { window.close(); } catch (er) {} return; }
+    else return;
+    e.preventDefault(); render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Player</title>
+<style>
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#15100d;color:#f6efe9;font-family:"LG Display","Museo Sans",Arial,sans-serif}
+#top{height:100px;padding:0 48px;background:#f26b1d;display:flex;display:-webkit-flex;-webkit-align-items:center;align-items:center}
+#top h1{margin:0 40px 0 0;font-size:36px;font-weight:600;color:#fff}
+.tab{font-size:24px;padding:10px 22px;margin-right:10px;color:#fff;border:3px solid transparent}
+.tab.on{background:rgba(0,0,0,.25)}
+.tab.sel{border-color:#fff}
+#body{position:absolute;top:100px;left:0;right:0;bottom:56px}
+#linkpane{padding:48px}
+#url{width:1100px;height:64px;font-size:26px;padding:0 20px;border:4px solid transparent;background:#fff;color:#111;outline:none;box-sizing:border-box}
+#url.sel{border-color:#f2c230}
+#linkpane p{font-size:22px;color:#c9b8ab;line-height:1.6;margin:28px 0 0;max-width:1100px}
+#linkpane b{color:#f6efe9}
+#bar{height:56px;line-height:56px;padding:0 48px;font-size:22px;color:#c9b8ab;background:#1f1713}
+#bar b{color:#f2c230}
+#list{position:absolute;top:56px;left:0;right:0;bottom:0;overflow:hidden}
+.row{height:62px;padding:0 48px;display:flex;display:-webkit-flex;-webkit-align-items:center;align-items:center;font-size:26px;border-bottom:1px solid #2a201b}
+.row .nm{-webkit-flex:1;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:-webkit-plaintext;unicode-bidi:plaintext;text-align:left}
+.row .gr{width:260px;text-align:right;font-size:20px;color:#a8968a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .fav{width:40px;color:#f2c230;font-size:24px}
+.row.sel{background:#f2c230;color:#111}
+.row.sel .gr,.row.sel .fav{color:#111}
+#msg{padding:48px;font-size:26px;color:#c9b8ab}
+#help{position:absolute;left:0;right:0;bottom:0;height:56px;line-height:56px;padding:0 48px;background:#0d0907;font-size:20px;color:#a8968a;white-space:nowrap;overflow:hidden}
+#help b{color:#f6efe9}
+#play{position:absolute;top:0;left:0;width:1280px;height:720px;background:#000;display:none}
+#play video{position:absolute;top:0;left:0;width:1280px;height:720px}
+#osd{position:absolute;top:40px;left:48px;max-width:1000px;background:rgba(0,0,0,.72);padding:16px 24px;font-size:26px;display:none;unicode-bidi:-webkit-plaintext;unicode-bidi:plaintext}
+#osd small{display:block;font-size:20px;color:#c9b8ab;margin-top:6px}
+#state{position:absolute;top:50%;left:0;right:0;margin-top:-30px;text-align:center;font-size:30px;color:#fff;text-shadow:0 2px 6px #000}
+#seek{position:absolute;left:48px;right:48px;bottom:40px;height:8px;background:rgba(255,255,255,.25);display:none}
+#seek i{display:block;height:100%;background:#f26b1d;width:0}
+#sub{position:absolute;left:80px;right:80px;bottom:70px;text-align:center;pointer-events:none;display:none}
+#sub span{display:inline-block;background:rgba(0,0,0,.55);color:#fff;padding:4px 16px;border-radius:6px;line-height:1.35;text-shadow:0 2px 4px #000,0 0 2px #000;unicode-bidi:-webkit-plaintext;unicode-bidi:plaintext;white-space:pre-line;font-weight:600}
+#bar input{width:220px;height:36px;font-size:20px;border:3px solid #f2c230;background:#fff;color:#111;padding:0 8px;vertical-align:middle;outline:none}
+#toast{position:absolute;top:116px;right:48px;background:#c62828;color:#fff;padding:14px 22px;font-size:22px;display:none;max-width:700px}
+</style>
+</head>
+<body>
+<div id="top"><h1>Player</h1><span class="tab" id="t0">Link</span><span class="tab" id="t1">Live TV</span><span class="tab" id="t2">History</span><span class="tab" id="t3">Favorites</span><span class="tab" id="t4">Watch later</span></div>
+<div id="body">
+  <div id="linkpane">
+    <input id="url" type="text" placeholder="Paste or type a video link, then OK" autocomplete="off" spellcheck="false">
+    <p>Plays <b>mp4</b>, <b>m3u8</b> live streams and most links that end in a video file.<br>
+    A <b>.m3u</b> playlist link opens as a channel list.<br>
+    The TV's own player does the decoding, so formats this TV doesn't support (some mkv, DTS sound) won't play.</p>
+  </div>
+  <div id="listpane" style="display:none"><div id="bar"></div><div id="list"></div></div>
+</div>
+<div id="help"></div>
+<div id="play"><video id="v"></video><div id="state"></div><div id="osd"></div><div id="seek"><i></i></div><div id="sub"><span></span></div></div>
+<div id="toast"></div>
+<script>
+(function () {
+  var SOURCES = [
+    { name: 'Persian-language channels', url: 'https://iptv-org.github.io/iptv/languages/fas.m3u', mirror: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/languages/fas.m3u' },
+    { name: 'Channels from Iran', url: 'https://iptv-org.github.io/iptv/countries/ir.m3u', mirror: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/ir.m3u' }
+  ];
+  var ROW_H = 62;
+  var $ = function (id) { return document.getElementById(id); };
+  var v = $('v'), urlBox = $('url');
+  var S = {
+    tab: 0, zone: 'tabs', sel: 0, top: 0, group: 0, src: 0,
+    channels: [], playlist: null, ctx: null, ctxIndex: 0, playing: false
+  };
+
+  function load(k, d) { try { var x = localStorage.getItem('alii.player.' + k); return x ? JSON.parse(x) : d; } catch (e) { return d; } }
+  function store(k, x) { try { localStorage.setItem('alii.player.' + k, JSON.stringify(x)); } catch (e) {} }
+  var history = load('history', []), favs = load('favs', []), later = load('later', []), resume = load('resume', {});
+  var phone = load('phone', '10.5.0.227'), laterNote = '', redAt = 0;
+  S.src = load('src', 0);
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(t) { var el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { el.style.display = 'none'; }, 3500); }
+  function isFav(u) { for (var i = 0; i < favs.length; i++) if (favs[i].url === u) return i; return -1; }
+  function hostOf(u) { var m = /^[a-z]+:\/\/([^\/?#]+)/i.exec(u); return m ? m[1] : ''; }
+  function nameOf(u) { var m = /\/([^\/?#]+)(?:[?#].*)?$/.exec(u); return m ? decodeURIComponent(m[1]) : u; }
+
+  function get(url, cb) {
+    var x = new XMLHttpRequest();
+    x.timeout = 15000;
+    x.onload = function () { cb(x.status < 300 ? null : 'HTTP ' + x.status, x.responseText); };
+    x.onerror = function () { cb('no connection'); };
+    x.ontimeout = function () { cb('timed out'); };
+    try { x.open('GET', url); x.send(); } catch (e) { cb(String(e)); }
+  }
+
+  // #EXTM3U channel list -> [{name, url, group, logo}]. HLS stream playlists (#EXT-X-...) are not channel lists.
+  function parseM3U(text) {
+    if (!/^\s*#EXTM3U/.test(text) || /#EXT-X-(TARGETDURATION|STREAM-INF|MEDIA-SEQUENCE)/.test(text)) return null;
+    var lines = text.split(/\r?\n/), out = [], cur = null;
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i].trim();
+      if (!l) continue;
+      if (l.indexOf('#EXTINF') === 0) {
+        var g = /group-title="([^"]*)"/.exec(l), lg = /tvg-logo="([^"]*)"/.exec(l);
+        cur = { name: l.slice(l.lastIndexOf(',') + 1).trim() || 'Channel', group: (g && g[1]) || 'Other', logo: lg && lg[1] };
+      } else if (l.charAt(0) !== '#') {
+        out.push({ name: cur ? cur.name : nameOf(l), url: l, group: cur ? cur.group : 'Other' });
+        cur = null;
+      }
+    }
+    return out;
+  }
+
+  // ---------- lists ----------
+  function groups() {
+    var seen = {}, gs = ['All'];
+    S.channels.forEach(function (c) { if (!seen[c.group]) { seen[c.group] = 1; gs.push(c.group); } });
+    return gs;
+  }
+  function items() {
+    if (S.tab === 1) {
+      var gs = groups(), g = gs[S.group] || 'All';
+      return S.channels.filter(function (c) { return g === 'All' || c.group === g; });
+    }
+    if (S.tab === 2) return history;
+    if (S.tab === 3) return favs;
+    if (S.tab === 4) return later.map(function (l) { return { name: l.title || l.url, url: l.url, group: laterTag(l), later: l }; });
+    return [];
+  }
+  function loadChannels(force) {
+    var src = S.playlist || SOURCES[S.src], cacheKey = 'ch:' + src.url;
+    var cached = load(cacheKey, null);
+    if (cached && !force) { S.channels = cached.list; render(); }
+    else { S.channels = []; render(); }
+    // The mirror has an older, more widely trusted certificate, for TVs that reject the main one.
+    get(src.url, function (err, text) {
+      if ((err || !parseM3U(text)) && src.mirror) { get(src.mirror, done); return; }
+      done(err, text);
+    });
+    function done(err, text) {
+      var list = !err && parseM3U(text);
+      if (!list) { if (!cached) { $('list').innerHTML = '<div id="msg">Could not load the channel list (' + esc(err || 'not a channel list') + ').</div>'; } return; }
+      S.channels = list;
+      store(cacheKey, { t: Date.now(), list: list });
+      if (S.group >= groups().length) S.group = 0;
+      render();
+    }
+  }
+
+  // ---------- render ----------
+  var HELP = {
+    tabs: '<b>Left/Right</b> switch tab &nbsp; <b>Down</b> go in',
+    link: '<b>OK</b> play the link &nbsp; <b>Up</b> tabs',
+    list1: '<b>OK</b> play &nbsp; <b>Left/Right</b> category &nbsp; <b>Yellow</b> favourite &nbsp; <b>Blue</b> other channel list &nbsp; <b>Green</b> refresh',
+    list: '<b>OK</b> play &nbsp; <b>Yellow</b> favourite / remove &nbsp; <b>Red</b> clear history &nbsp; <b>Up</b> at top: tabs',
+    list4: '<b>OK</b> play &nbsp; <b>Red</b> twice: remove &nbsp; <b>Green</b> refresh &nbsp; <b>Blue</b> phone address &nbsp; <b>Up</b> at top: tabs'
+  };
+  function render() {
+    for (var i = 0; i < 5; i++) $('t' + i).className = 'tab' + (S.tab === i ? ' on' : '') + (S.zone === 'tabs' && S.tab === i ? ' sel' : '');
+    $('linkpane').style.display = S.tab === 0 ? 'block' : 'none';
+    $('listpane').style.display = S.tab === 0 ? 'none' : 'block';
+    urlBox.className = S.zone === 'content' && S.tab === 0 ? 'sel' : '';
+    $('help').innerHTML = S.zone === 'tabs' ? HELP.tabs : S.tab === 0 ? HELP.link : S.tab === 1 ? HELP.list1 : S.tab === 4 ? HELP.list4 : HELP.list;
+    if (S.tab === 0) return;
+    var its = items();
+    if (S.tab === 1) {
+      var gs = groups(), src = S.playlist || SOURCES[S.src];
+      $('bar').innerHTML = esc(src.name) + ' &nbsp;·&nbsp; Category: <b>' + esc(gs[S.group] || 'All') + '</b> &nbsp;·&nbsp; ' + its.length + ' channels';
+    } else if (S.tab === 4) {
+      if (!S.editPhone) $('bar').innerHTML = 'Saved from the phone (4lii TV Server at <b>' + esc(phone) + '</b>)' + (laterNote ? ' &nbsp;·&nbsp; ' + esc(laterNote) : '');
+    } else $('bar').innerHTML = S.tab === 2 ? 'Recently played' : 'Your favourites';
+    if (!its.length) { $('list').innerHTML = '<div id="msg">' + (S.tab === 1 ? 'Loading channels…' : S.tab === 2 ? 'Nothing played yet.' : S.tab === 4 ? 'Nothing saved yet.<br><br>On the phone, share a link to <b>4lii Remote</b> (or paste it there) and tap <b>Watch later</b>. It shows up here.' : 'No favourites yet. Press Yellow on a channel to add it.') + '</div>'; return; }
+    if (S.sel >= its.length) S.sel = its.length - 1;
+    var rows = Math.floor($('list').clientHeight / ROW_H) || 9;
+    if (S.sel < S.top) S.top = S.sel;
+    if (S.sel >= S.top + rows) S.top = S.sel - rows + 1;
+    var h = '';
+    for (var j = S.top; j < Math.min(its.length, S.top + rows); j++) {
+      var it = its[j], on = S.zone === 'content' && j === S.sel;
+      h += '<div class="row' + (on ? ' sel' : '') + '"><span class="fav">' + (isFav(it.url) >= 0 ? '★' : '') + '</span><span class="nm">' + esc(it.name) + '</span><span class="gr">' + esc(it.group || hostOf(it.url)) + '</span></div>';
+    }
+    $('list').innerHTML = h;
+  }
+
+  // ---------- playback ----------
+  function osd(title, sub) { var o = $('osd'); o.innerHTML = esc(title) + (sub ? '<small>' + esc(sub) + '</small>' : ''); o.style.display = 'block'; clearTimeout(osd.t); osd.t = setTimeout(function () { o.style.display = 'none'; }, 4000); }
+  function stateText(t) { $('state').textContent = t || ''; }
+  // ---------- subtitles (.srt / .vtt; UTF-8, UTF-16 or old Windows-1256 Persian files) ----------
+  var CP1256 = '\u20ac\u067e\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0679\u2039\u0152\u0686\u0698\u0688\u06af\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u06a9\u2122\u0691\u203a\u0153\u200c\u200d\u06ba\u00a0\u060c\u00a2\u00a3\u00a4\u00a5\u00a6\u00a7\u00a8\u00a9\u06be\u00ab\u00ac\u00ad\u00ae\u00af\u00b0\u00b1\u00b2\u00b3\u00b4\u00b5\u00b6\u00b7\u00b8\u00b9\u061b\u00bb\u00bc\u00bd\u00be\u061f\u06c1\u0621\u0622\u0623\u0624\u0625\u0626\u0627\u0628\u0629\u062a\u062b\u062c\u062d\u062e\u062f\u0630\u0631\u0632\u0633\u0634\u0635\u0636\u00d7\u0637\u0638\u0639\u063a\u0640\u0641\u0642\u0643\u00e0\u0644\u00e2\u0645\u0646\u0647\u0648\u00e7\u00e8\u00e9\u00ea\u00eb\u0649\u064a\u00ee\u00ef\u064b\u064c\u064d\u064e\u00f4\u064f\u0650\u00f7\u0651\u00f9\u0652\u00fb\u00fc\u200e\u200f\u06d2';
+  var SIZES = [28, 34, 40, 48, 56];
+  var SUB = { list: [], idx: -1, cues: [], delay: 0, size: load('subsize', 2), last: '' };
+  function decodeBytes(bin) {
+    // A file with a byte-order mark arrives already decoded by the browser (raw bytes come as U+F780-U+F7FF).
+    if (/[\u0100-\uF77F\uF800-\uFFFF]/.test(bin.replace(/^\uFEFF/, ''))) return bin.replace(/^\uFEFF/, '');
+    var c0 = bin.charCodeAt(0) & 255, c1 = bin.charCodeAt(1) & 255, i, out = '';
+    if ((c0 === 0xFF && c1 === 0xFE) || (c0 === 0xFE && c1 === 0xFF)) {
+      var le = c0 === 0xFF;
+      for (i = 2; i + 1 < bin.length; i += 2) { var a = bin.charCodeAt(i) & 255, b = bin.charCodeAt(i + 1) & 255; out += String.fromCharCode(le ? a | (b << 8) : (a << 8) | b); }
+      return out;
+    }
+    var raw = ''; for (i = 0; i < bin.length; i++) raw += String.fromCharCode(bin.charCodeAt(i) & 255);
+    if (raw.slice(0, 3) === '\xEF\xBB\xBF') raw = raw.slice(3);
+    try { return decodeURIComponent(escape(raw)); } catch (e) {}   // valid UTF-8
+    for (i = 0; i < raw.length; i++) { var ch = raw.charCodeAt(i); out += ch < 128 ? raw.charAt(i) : CP1256.charAt(ch - 128); }
+    return out.replace(/\u064A/g, '\u06CC').replace(/\u0643/g, '\u06A9');  // old files use Arabic ye/kaf: show the Persian letters
+  }
+  function tsec(t) { var m = /(?:(\d+):)?(\d+):(\d+)[,.](\d+)/.exec(t); return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) + (+('0.' + m[4])) : NaN; }
+  function parseSubs(text) {
+    var cues = [], blocks = text.replace(/\r/g, '').split(/\n\s*\n/);
+    for (var i = 0; i < blocks.length; i++) {
+      var lines = blocks[i].split('\n'), j = 0;
+      while (j < lines.length && lines[j].indexOf('-->') < 0) j++;
+      if (j >= lines.length) continue;
+      var tm = lines[j].split('-->'), s0 = tsec(tm[0]), s1 = tsec(tm[1]);
+      if (isNaN(s0) || isNaN(s1)) continue;
+      var body = lines.slice(j + 1).join('\n').replace(/<[^>]+>/g, '').replace(/\{\\[^}]*\}/g, '').replace(/^\s+|\s+$/g, '');
+      if (body) cues.push({ s: s0, e: s1, t: body });
+    }
+    cues.sort(function (a, b) { return a.s - b.s; });
+    return cues;
+  }
+  function fetchBytes(url, cb) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url); x.timeout = 15000;
+    if (x.overrideMimeType) x.overrideMimeType('text/plain; charset=x-user-defined');
+    x.onload = function () { cb(x.status === 0 || x.status < 300 ? x.responseText : null); };
+    x.onerror = x.ontimeout = function () { cb(null); };
+    try { x.send(); } catch (e) { cb(null); }
+  }
+  function subName(u) { return nameOf(u); }
+  function showSub(t) {
+    var box = $('sub');
+    if (t === SUB.last) return; SUB.last = t;
+    if (!t) { box.style.display = 'none'; return; }
+    box.firstChild.textContent = t; box.firstChild.style.fontSize = SIZES[SUB.size] + 'px'; box.style.display = 'block';
+  }
+  function subTick() {
+    if (SUB.idx < 0 || !SUB.cues.length) { showSub(''); return; }
+    var t = v.currentTime - SUB.delay, c = SUB.cues, lo = 0, hi = c.length - 1, hit = '';
+    while (lo <= hi) { var mid = (lo + hi) >> 1; if (c[mid].s <= t) lo = mid + 1; else hi = mid - 1; }
+    for (var k = hi; k >= 0 && k > hi - 3; k--) if (c[k].s <= t && t <= c[k].e) { hit = c[k].t + (hit ? '\n' + hit : ''); }
+    showSub(hit);
+  }
+  v.addEventListener('timeupdate', subTick);
+  function useSub(i) {
+    SUB.idx = i; SUB.cues = []; SUB.last = null; showSub('');
+    if (i < 0) { osd('Subtitles off', SUB.list.length ? 'Green: choose subtitles' : ''); return; }
+    var u = SUB.list[i];
+    fetchBytes(u, function (bin) {
+      if (SUB.idx !== i) return;
+      SUB.cues = bin ? parseSubs(decodeBytes(bin)) : [];
+      osd(SUB.cues.length ? 'Subtitles: ' + subName(u) : 'Can\'t read subtitles: ' + subName(u), 'Green change · Yellow size · Red/Blue timing');
+      subTick();
+    });
+  }
+  function setSubs(list) {
+    SUB.list = list || []; SUB.delay = 0; SUB.idx = -1; SUB.cues = []; showSub('');
+    if (SUB.list.length) useSub(0);
+  }
+  // A link straight to a video file: try a subtitle file with the same name next to it.
+  function guessSubs(url) {
+    if (!/^https?:/i.test(url) || !/\.(mp4|m4v|mkv|webm|mov|avi)(\?|$)/i.test(url)) return;
+    var base = url.replace(/\.[^.\/?#]+(\?.*)?$/, ''), tries = [base + '.fa.srt', base + '.srt', base + '.vtt'], n = 0;
+    (function next() {
+      if (n >= tries.length) return;
+      var u = tries[n++];
+      fetchBytes(u, function (bin) { if (bin && bin.indexOf('-->') >= 0 && S.playing && v.src.indexOf(base) === 0) { SUB.list = [u]; useSub(0); } else next(); });
+    })();
+  }
+  function subKey(k) {
+    if (k === 404) { if (!SUB.list.length) { osd('No subtitles found', 'Put a .srt with the same name next to the video'); return true; } var n = SUB.idx + 1; useSub(n >= SUB.list.length ? -1 : n); return true; }
+    if (k === 405) { SUB.size = (SUB.size + 1) % SIZES.length; store('subsize', SUB.size); SUB.last = null; subTick(); osd('Subtitle size ' + (SUB.size + 1) + ' / ' + SIZES.length); if (!SUB.cues.length) showSub('نمونه زیرنویس · Sample subtitle'); return true; }
+    if (k === 403 || k === 406) { SUB.delay = Math.round((SUB.delay + (k === 406 ? 0.5 : -0.5)) * 10) / 10; SUB.last = null; subTick(); osd('Subtitle timing ' + (SUB.delay > 0 ? '+' : '') + SUB.delay.toFixed(1) + ' s', SUB.delay > 0 ? 'Subtitles later' : SUB.delay < 0 ? 'Subtitles earlier' : 'In sync'); return true; }
+    return false;
+  }
+
+  function play(item, ctx, index, subs) {
+    S.ctx = ctx || null; S.ctxIndex = index || 0; S.playing = true;
+    S.cur = item; S.resumeAt = Math.max(resume[item.url] || 0, item.later ? item.later.pos || 0 : 0);
+    $('play').style.display = 'block';
+    stateText('Loading…');
+    v.src = item.url; v.load(); v.play();
+    setSubs(subs); if (!subs || !subs.length) guessSubs(item.url);
+    osd(item.name, ctx ? (index + 1) + ' / ' + ctx.length + '  ·  Up/Down change channel' : 'OK pause · Left/Right 10 s · Up/Down 1 min');
+    for (var i = 0; i < history.length; i++) if (history[i].url === item.url) { history.splice(i, 1); break; }
+    history.unshift({ name: item.name, url: item.url, group: item.group || '' });
+    history = history.slice(0, 50); store('history', history);
+  }
+  function stop() { saveSpot(true); setSubs([]); v.pause(); v.removeAttribute('src'); v.load(); S.playing = false; $('play').style.display = 'none'; $('seek').style.display = 'none'; render(); }
+  v.addEventListener('playing', function () { stateText(''); });
+  v.addEventListener('loadedmetadata', function () {
+    var r = S.resumeAt; S.resumeAt = 0;
+    if (r > 30 && isFinite(v.duration) && r < v.duration - 60) { v.currentTime = r; osd(S.cur ? S.cur.name : '', 'Resuming at ' + clock(r) + ' · Down: 1 min back'); }
+  });
+  setInterval(function () { if (S.playing && !v.paused) saveSpot(false); }, 15000);
+  v.addEventListener('waiting', function () { stateText('Loading…'); });
+  v.addEventListener('pause', function () { if (S.playing && !v.ended && !v.error) stateText('Paused'); });
+  v.addEventListener('error', function () { stateText(/\.mpd(\?|$)/i.test(v.src) ? 'This stream uses DASH, which this TV can\'t play.' : 'This TV can\'t play this link (offline, blocked or an unsupported format).'); });
+  v.addEventListener('timeupdate', function () { if (isFinite(v.duration) && v.duration > 0) $('seek').firstChild.style.width = (100 * v.currentTime / v.duration) + '%'; });
+  function showSeek() { if (!isFinite(v.duration)) return; var s = $('seek'); s.style.display = 'block'; clearTimeout(showSeek.t); showSeek.t = setTimeout(function () { s.style.display = 'none'; }, 3000); }
+  function step(d) { var n = S.ctx.length; S.ctxIndex = (S.ctxIndex + d + n) % n; play(S.ctx[S.ctxIndex], S.ctx, S.ctxIndex); }
+  function playKey(k) {
+    if (k === 461 || k === 8 || k === 27 || k === 413) { stop(); if (S.launched) { S.launched = false; try { window.close(); } catch (e) {} } return; }  // opened from Files: go back there
+    if (subKey(k)) return;
+    if (k === 13 || k === 415 || k === 19) { if (v.error) return; if (v.paused) v.play(); else v.pause(); return; }
+    if (S.ctx && (k === 38 || k === 33)) { step(-1); return; }
+    if (S.ctx && (k === 40 || k === 34)) { step(1); return; }
+    if (!isFinite(v.duration)) { if (k === 37 || k === 39) osd('Live stream', 'Seeking is not available'); return; }
+    var d = k === 37 || k === 412 ? -10 : k === 39 || k === 417 ? 10 : k === 38 ? 60 : k === 40 ? -60 : 0;
+    if (d) { v.currentTime = Math.max(0, Math.min(v.duration - 1, v.currentTime + d)); showSeek(); }
+  }
+
+  // ---------- watch later (the list lives on the phone, so it can be added to from anywhere) ----------
+  function clock(t) { t = Math.floor(t); var h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = t % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
+  function laterTag(l) {
+    var p = Math.max(l.pos || 0, resume[l.url] || 0);
+    if (ytId(l.url)) return 'YouTube';
+    if (l.dur && p > l.dur - 60) return 'Watched';
+    if (p > 30) return 'At ' + clock(p);
+    return hostOf(l.url);
+  }
+  function ytId(u) { var m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i.exec(u); return m ? m[1] : ''; }
+  function isMedia(u) { return /\.(mp4|m4v|webm|mkv|mov|avi|ts|mp3|m4a|aac|m3u8?)(\?|#|$)/i.test(u); }
+  function phoneUrl(path) { return 'http://' + phone + ':8080' + path; }
+  function loadLater() {
+    laterNote = 'Updating…'; render();
+    get(phoneUrl('/later'), function (err, text) {
+      var a = null; try { a = !err && JSON.parse(text); } catch (e) { a = null; }
+      if (a instanceof Array) { later = a; store('later', later); laterNote = ''; }
+      else laterNote = 'phone not reachable, showing the last copy';
+      render();
+    });
+  }
+  function saveSpot(final) {
+    var it = S.cur; if (!it || !isFinite(v.duration) || v.duration < 300) return;
+    var t = Math.floor(v.currentTime); if (!t) return;
+    resume[it.url] = t > v.duration - 60 ? 0 : t;
+    var keys = Object.keys(resume); if (keys.length > 120) delete resume[keys[0]];
+    store('resume', resume);
+    if (it.later || final) for (var i = 0; i < later.length; i++) if (later[i].url === it.url) {
+      later[i].pos = t; later[i].dur = Math.floor(v.duration); store('later', later);
+      get(phoneUrl('/later/pos?url=' + encodeURIComponent(it.url) + '&pos=' + t + '&dur=' + Math.floor(v.duration)), function () {});
+    }
+  }
+  function launchApp(id, params, label) {
+    try {
+      var b = new PalmServiceBridge(); window.__bridge = b;
+      b.onservicecallback = function (m) { try { if (JSON.parse(m).returnValue === false) toast('Could not open ' + label); } catch (e) {} };
+      b.call('luna://com.webos.applicationManager/launch', JSON.stringify({ id: id, params: params }));
+    } catch (e) { toast(label + ' can only be opened on the TV'); }
+  }
+  function openLater(it) {
+    var y = ytId(it.url);
+    if (y) launchApp('youtube.leanback.v4', { contentTarget: 'https://www.youtube.com/tv?v=' + y }, 'YouTube');
+    else if (isMedia(it.url) || !/^https?:/i.test(it.url)) play(it, null, 0);
+    else launchApp('com.alii.home', { site: it.url }, 'the phone browser');
+  }
+  function removeLater(it) {
+    later = later.filter(function (l) { return l.url !== it.url; }); store('later', later);
+    get(phoneUrl('/later/remove?url=' + encodeURIComponent(it.url)), function (err) { if (err) toast('Removed here; the phone was not reachable'); });
+    toast('Removed from Watch later');
+  }
+  function editPhone() {
+    S.editPhone = true;
+    $('bar').innerHTML = 'Phone address: <input id="pip" type="text" value="' + esc(phone) + '"> &nbsp; OK save · Back cancel';
+    var box = $('pip'); box.focus();
+    box.onkeydown = function (e) {
+      if (e.keyCode === 13) { var x = box.value.trim(); if (/^\d{1,3}(\.\d{1,3}){3}$/.test(x)) { phone = x; store('phone', phone); } else toast('Type an address like 10.5.0.227'); }
+      if (e.keyCode === 13 || e.keyCode === 461 || e.keyCode === 27) { e.preventDefault(); e.stopPropagation(); S.editPhone = false; box.blur(); loadLater(); }
+    };
+  }
+
+  function openLink() {
+    var u = (urlBox.value || '').trim();
+    if (!u) { toast('Type or paste a link first'); return; }
+    if (!/^[a-z]+:\/\//i.test(u)) u = 'http://' + u;
+    if (/\.m3u(\?|$)/i.test(u) || /\.m3u8(\?|$)/i.test(u)) {
+      get(u, function (err, text) {
+        var list = !err && parseM3U(text);
+        if (list && list.length) { S.playlist = { name: nameOf(u), url: u }; S.tab = 1; S.zone = 'content'; S.sel = 0; S.group = 0; S.channels = list; store('ch:' + u, { t: Date.now(), list: list }); urlBox.blur(); render(); toast('Opened as a channel list: ' + list.length + ' channels'); }
+        else play({ name: nameOf(u), url: u });
+      });
+    } else play({ name: nameOf(u), url: u });
+  }
+
+  // ---------- keys ----------
+  function setTab(t) {
+    S.tab = t; S.sel = 0; S.top = 0;
+    if (t === 1 && !S.channels.length) loadChannels(false);
+    if (t === 4) loadLater();
+    render();
+  }
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (S.editPhone) return;
+    if (S.playing) { e.preventDefault(); playKey(k); return; }
+    if (S.zone === 'tabs') {
+      if (k === 37) setTab((S.tab + 4) % 5);
+      else if (k === 39) setTab((S.tab + 1) % 5);
+      else if (k === 40 || k === 13) { S.zone = 'content'; if (S.tab === 0) urlBox.focus(); render(); }
+      else if (k === 461 || k === 8 || k === 27) { try { window.close(); } catch (er) {} }
+      else return;
+      e.preventDefault(); return;
+    }
+    if (S.tab === 0) {
+      if (k === 13) { e.preventDefault(); openLink(); }
+      else if (k === 38 || k === 461 || k === 27) { e.preventDefault(); urlBox.blur(); S.zone = 'tabs'; render(); }
+      return;
+    }
+    var its = items(), n = its.length, rows = Math.floor($('list').clientHeight / ROW_H) || 9;
+    if (k === 38) { if (S.sel === 0) S.zone = 'tabs'; else S.sel--; }
+    else if (k === 40) S.sel = Math.min(n - 1, S.sel + 1);
+    else if (k === 33) S.sel = Math.max(0, S.sel - rows);
+    else if (k === 34) S.sel = Math.min(n - 1, S.sel + rows);
+    else if (k === 37 && S.tab === 1) { var gl = groups().length; S.group = (S.group + gl - 1) % gl; S.sel = 0; S.top = 0; }
+    else if (k === 39 && S.tab === 1) { S.group = (S.group + 1) % groups().length; S.sel = 0; S.top = 0; }
+    else if (k === 13 && n && S.tab === 4) { openLater(its[S.sel]); return; }
+    else if (k === 13 && n) { play(its[S.sel], S.tab === 1 || S.tab === 3 ? its : null, S.sel); return; }
+    else if (S.tab === 4 && k === 403 && n) { if (Date.now() - redAt < 3000) { redAt = 0; removeLater(its[S.sel]); } else { redAt = Date.now(); toast('Press Red again to remove it'); } }
+    else if (S.tab === 4 && k === 404) loadLater();
+    else if (S.tab === 4 && k === 406) { editPhone(); e.preventDefault(); return; }
+    else if (k === 405 && n) { var it = its[S.sel], f = isFav(it.url); if (f >= 0) { favs.splice(f, 1); toast('Removed from favourites'); } else { favs.push({ name: it.name, url: it.url, group: it.group || '' }); toast('Added to favourites'); } store('favs', favs); }
+    else if (k === 406 && S.tab === 1) { S.playlist = null; S.src = (S.src + 1) % SOURCES.length; store('src', S.src); S.group = 0; S.sel = 0; loadChannels(false); toast(SOURCES[S.src].name); }
+    else if (k === 404 && S.tab === 1) { loadChannels(true); toast('Refreshing…'); }
+    else if (k === 403 && S.tab === 2) { history = []; store('history', history); toast('History cleared'); }
+    else if (k === 461 || k === 8 || k === 27) S.zone = 'tabs';
+    else return;
+    e.preventDefault(); render();
+  });
+
+  // Opened by another app: {url, title, subs:[subtitle file links]} from Files or 4lii Remote's "Send to TV".
+  function launchParams() { try { var p = window.PalmSystem && PalmSystem.launchParams; return typeof p === 'string' ? JSON.parse(p || '{}') : (p || {}); } catch (e) { return {}; } }
+  function handleLaunch() {
+    var p = launchParams();
+    if (!p || typeof p.url !== 'string' || !/^(https?|file):\/\//i.test(p.url)) return;
+    S.launched = true;
+    play({ name: p.title || nameOf(p.url), url: p.url }, null, 0, p.subs instanceof Array ? p.subs.filter(function (x) { return typeof x === 'string'; }) : []);
+  }
+  document.addEventListener('webOSRelaunch', handleLaunch, false);
+
+  render();
+  handleLaunch();
+})();
+</script>
+</body>
+</html>

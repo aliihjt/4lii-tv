@@ -1,0 +1,5 @@
+{
+  "id": "com.alii.photos.service",
+  "description": "Finds photos on USB storage for Photo Frame",
+  "services": [ { "name": "com.alii.photos.service", "description": "Photo finder" } ]
+}

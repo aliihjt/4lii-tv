@@ -1,0 +1,2 @@
+qrcode.js: QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT license.
+From the npm package qrcode-generator 2.0.4 (sha1 e8b3f30922577eba52078aa9c0d5a2a74fe1fd94).

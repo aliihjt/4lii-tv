@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calendar &amp; Prayer Times</title>
+<style>
+  @font-face { font-family: 'Inter'; src: url(fonts/Inter-Regular.ttf); font-weight: normal; }
+  @font-face { font-family: 'Inter'; src: url(fonts/Inter-Bold.ttf); font-weight: bold; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; color: #eef3f8; font-family: 'Inter', sans-serif;
+    background: radial-gradient(circle at 15% 10%, rgba(57,73,171,.45), rgba(57,73,171,0) 45%), radial-gradient(circle at 90% 95%, rgba(0,137,123,.35), rgba(0,137,123,0) 45%), #0b1020; }
+  #side { position: absolute; left: 48px; top: 40px; width: 420px; bottom: 76px; }
+  #clock { font-size: 78px; font-weight: bold; line-height: 1; letter-spacing: 1px; }
+  #today { font-size: 29px; font-weight: bold; margin-top: 10px; }
+  #today2 { font-size: 18px; color: rgba(238,243,248,.7); margin-top: 4px; line-height: 1.5; }
+  #todayEv { font-size: 18px; color: #ff8a80; margin-top: 2px; min-height: 26px; }
+  #pray { margin-top: 8px; background: rgba(255,255,255,.06); border-radius: 18px; padding: 14px 22px; }
+  #pray h3 { margin: 0 0 6px; font-size: 19px; color: rgba(238,243,248,.7); font-weight: normal; }
+  #pray h3 b { color: #fff; }
+  .pt { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; font-size: 22px; line-height: 39px; border-radius: 10px; padding: 0 12px; margin: 0 -12px; }
+  .pt.next { background: #3949ab; font-weight: bold; }
+  #left { font-size: 18px; color: #9fa8da; margin-top: 6px; }
+
+  #cal { position: absolute; right: 48px; top: 40px; width: 720px; bottom: 76px; }
+  #mhead { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; -webkit-justify-content: space-between; justify-content: space-between; }
+  #mname { font-size: 38px; font-weight: bold; }
+  #msub { font-size: 17px; color: rgba(238,243,248,.6); }
+  #grid { margin-top: 10px; width: 720px; }
+  .wd, .day { float: left; width: 94px; margin-right: 8px; text-align: center; box-sizing: border-box; }
+  .wd { height: 30px; font-size: 16px; color: rgba(238,243,248,.55); }
+  .day { height: 62px; margin-bottom: 7px; border-radius: 12px; background: rgba(255,255,255,.05); position: relative; padding-top: 4px; }
+  .day b { display: block; font-size: 27px; line-height: 34px; }
+  .day small { position: absolute; bottom: 4px; font-size: 12px; color: rgba(238,243,248,.5); }
+  .day .g { left: 8px; } .day .h { right: 8px; }
+  .day.off { background: transparent; }
+  .day.red b { color: #ff6e6e; }
+  .day.today { background: #3949ab; box-shadow: 0 0 0 3px #8c9eff inset; }
+  .day.today b { color: #fff; }
+  .clear { clear: both; }
+  #legend { font-size: 14px; color: rgba(238,243,248,.5); padding-top: 2px; }
+  #events { margin-top: 4px; font-size: 16px; color: rgba(238,243,248,.75); line-height: 1.5; max-height: 72px; overflow: hidden; }
+  #events span { color: #ff8a80; }
+
+  #help { position: absolute; left: 48px; right: 48px; bottom: 22px; font-size: 17px; color: rgba(238,243,248,.55); }
+  .k { display: inline-block; padding: 0 10px; border-radius: 6px; background: rgba(255,255,255,.14); color: #fff; margin-right: 6px; }
+  .ky { background: #b59f00; } .kg { background: #2e7d32; }
+  #picker { position: absolute; left: 48px; top: 40px; width: 420px; bottom: 76px; background: #141b33; border-radius: 18px; display: none; padding: 16px; box-sizing: border-box; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #picker h3 { margin: 0 0 10px; font-size: 22px; }
+  #plist div { font-size: 22px; line-height: 46px; padding: 0 14px; border-radius: 10px; }
+  #plist div.sel { background: #3949ab; font-weight: bold; }
+  #toast { position: absolute; left: 50%; bottom: 90px; width: 640px; margin-left: -320px; text-align: center; font-size: 21px; background: rgba(0,0,0,.85); border-radius: 12px; padding: 12px; display: none; }
+</style>
+</head>
+<body>
+<div id="side">
+  <div id="clock">--:--</div>
+  <div id="today"></div>
+  <div id="today2"></div>
+  <div id="todayEv"></div>
+  <div id="pray"><h3>Prayer times · <b id="city"></b></h3><div id="plist0"></div><div id="left"></div></div>
+</div>
+<div id="cal">
+  <div id="mhead"><div id="mname"></div><div id="msub"></div></div>
+  <div id="grid"></div>
+  <div id="legend">Small numbers: Gregorian day (left) and lunar day (right)</div>
+  <div id="events"></div>
+</div>
+<div id="picker"><h3>Choose a city</h3><div id="plist"></div></div>
+<div id="toast"></div>
+<div id="help"><span class="k">◀ ▶</span>Month &nbsp; <span class="k">CH ▲▼</span>Year &nbsp; <span class="k">OK</span>Today &nbsp; <span class="k ky">Yellow</span>City &nbsp; <span class="k kg">Green</span>Lunar date ±1 day &nbsp; <span class="k">Back</span>Exit</div>
+<script src="calc.js"></script>
+<script>
+(function () {
+  var C = Cal, TZ = 3.5;                     // Iran: UTC+3:30 all year
+  var $ = function (id) { return document.getElementById(id); };
+  function load(k, d) { try { var v = localStorage.getItem('alii.cal.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function store(k, v) { try { localStorage.setItem('alii.cal.' + k, JSON.stringify(v)); } catch (e) {} }
+  var city = load('city', 0), offset = load('hoffset', 0), view = null, picking = false, pickSel = 0, toastT = null;
+  if (!(city >= 0 && city < C.CITIES.length)) city = 0;
+  var NAMES = [['fajr', 'Fajr (dawn)'], ['sunrise', 'Sunrise'], ['dhuhr', 'Dhuhr (noon)'], ['sunset', 'Sunset'], ['maghrib', 'Maghrib'], ['midnight', 'Midnight']];
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function toast(t) { var el = $('toast'); el.innerHTML = esc(t); el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(function () { el.style.display = 'none'; }, 2500); }
+  // "Now" in Iran, whatever time zone the TV is set to.
+  function iranNow() {
+    var d = new Date(Date.now() + TZ * 3600000);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds() };
+  }
+  function todayJdn() { var n = iranNow(); return C.g2d(n.y, n.m, n.d); }
+
+  function renderSide() {
+    var n = iranNow(), jdn = C.g2d(n.y, n.m, n.d), j = C.d2j(jdn), h = C.d2h(jdn + offset);
+    $('clock').innerHTML = (n.h < 10 ? '0' : '') + n.h + ':' + (n.mi < 10 ? '0' : '') + n.mi;
+    $('today').innerHTML = esc(C.WEEKDAYS[C.weekday(jdn)] + ', ' + j.d + ' ' + C.J_MONTHS[j.m - 1] + ' ' + j.y);
+    $('today2').innerHTML = esc(n.d + ' ' + C.G_MONTHS[n.m - 1] + ' ' + n.y) + '<br>' + esc(h.d + ' ' + C.H_MONTHS[h.m - 1] + ' ' + h.y + ' AH');
+    var ev = C.holidays(jdn, offset);
+    $('todayEv').innerHTML = ev.length ? esc('Holiday: ' + ev.join(', ')) : (C.weekday(jdn) === 6 ? 'Weekend: Friday' : '');
+    var c = C.CITIES[city], t = C.prayerTimes(n.y, n.m, n.d, c[1], c[2], TZ), nowH = n.h + n.mi / 60 + n.s / 3600;
+    $('city').innerHTML = esc(c[0]);
+    var next = -1, i;
+    for (i = 0; i < NAMES.length; i++) { var v = t[NAMES[i][0]]; if (NAMES[i][0] === 'midnight' && v < 12) v += 24; if (v > nowH) { next = i; break; } }
+    var html = '';
+    for (i = 0; i < NAMES.length; i++) html += '<div class="pt' + (i === next ? ' next' : '') + '"><span>' + NAMES[i][1] + '</span><span>' + C.hm(t[NAMES[i][0]]) + '</span></div>';
+    $('plist0').innerHTML = html;
+    var target, label;
+    if (next >= 0) { target = t[NAMES[next][0]]; if (NAMES[next][0] === 'midnight' && target < 12) target += 24; label = NAMES[next][1]; }
+    else { var tn = C.d2g(jdn + 1), t2 = C.prayerTimes(tn.y, tn.m, tn.d, c[1], c[2], TZ); target = t2.fajr + 24; label = 'Fajr (dawn)'; }
+    var left = Math.max(0, Math.round((target - nowH) * 60)), lh = Math.floor(left / 60), lm = left % 60;
+    $('left').innerHTML = esc((lh ? lh + ' h ' : '') + lm + ' min until ' + label);
+  }
+
+  function renderMonth() {
+    var y = view.y, m = view.m, first = C.j2d(y, m, 1), len = C.monthLength(y, m), today = todayJdn(), html = '', i;
+    var g1 = C.d2g(first), g2 = C.d2g(first + len - 1), h1 = C.d2h(first + offset), h2 = C.d2h(first + len - 1 + offset);
+    $('mname').innerHTML = esc(C.J_MONTHS[m - 1] + ' ' + y);
+    $('msub').innerHTML = esc(C.G_MONTHS[g1.m - 1].slice(0, 3) + (g1.m !== g2.m ? '–' + C.G_MONTHS[g2.m - 1].slice(0, 3) : '') + ' ' + g2.y + '  ·  ' + C.H_MONTHS[h1.m - 1] + (h1.m !== h2.m ? ' – ' + C.H_MONTHS[h2.m - 1] : '') + ' ' + h2.y);
+    for (i = 0; i < 7; i++) html += '<div class="wd">' + C.WEEKDAYS[i].slice(0, 3) + '</div>';
+    html += '<div class="clear"></div>';
+    var lead = C.weekday(first), evs = [];
+    for (i = 0; i < lead; i++) html += '<div class="day off"></div>';
+    for (i = 0; i < len; i++) {
+      var n = first + i, g = C.d2g(n), h = C.d2h(n + offset), hol = C.holidays(n, offset), red = hol.length || C.weekday(n) === 6;
+      if (hol.length) evs.push('<span>' + (i + 1) + ' ' + C.J_MONTHS[m - 1] + '</span>: ' + esc(hol.join(', ')));
+      html += '<div class="day' + (red ? ' red' : '') + (n === today ? ' today' : '') + '"><b>' + (i + 1) + '</b><small class="g">' + g.d + '</small><small class="h">' + h.d + '</small></div>';
+      if ((lead + i) % 7 === 6) html += '<div class="clear"></div>';
+    }
+    html += '<div class="clear"></div>';
+    $('grid').innerHTML = html;
+    $('events').innerHTML = evs.length ? evs.join('<br>') : 'No public holidays this month.';
+  }
+
+  function goToday() { var j = C.d2j(todayJdn()); view = { y: j.y, m: j.m }; renderMonth(); }
+  function shift(dm) { var k = view.y * 12 + (view.m - 1) + dm; view = { y: Math.floor(k / 12), m: k % 12 + 1 }; renderMonth(); }
+
+  function renderPicker() {
+    var html = '', top = Math.max(0, Math.min(pickSel - 5, C.CITIES.length - 11));
+    for (var i = top; i < Math.min(C.CITIES.length, top + 11); i++) html += '<div' + (i === pickSel ? ' class="sel"' : '') + '>' + esc(C.CITIES[i][0]) + '</div>';
+    $('plist').innerHTML = html;
+  }
+  function openPicker() { picking = true; pickSel = city; $('picker').style.display = 'block'; renderPicker(); }
+  function closePicker() { picking = false; $('picker').style.display = 'none'; }
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (picking) {
+      if (k === 38) pickSel = Math.max(0, pickSel - 1);
+      else if (k === 40) pickSel = Math.min(C.CITIES.length - 1, pickSel + 1);
+      else if (k === 13) { city = pickSel; store('city', city); closePicker(); renderSide(); toast('City: ' + C.CITIES[city][0]); }
+      else if (k === 461 || k === 8 || k === 27 || k === 405) closePicker();
+      else return;
+      e.preventDefault(); if (picking) renderPicker(); return;
+    }
+    if (k === 39) shift(1);
+    else if (k === 37) shift(-1);
+    else if (k === 33 || k === 38) shift(12);
+    else if (k === 34 || k === 40) shift(-12);
+    else if (k === 13) goToday();
+    else if (k === 405) openPicker();
+    else if (k === 404) {
+      offset = offset >= 1 ? -1 : offset + 1; store('hoffset', offset);
+      renderSide(); renderMonth();
+      toast(offset === 0 ? 'Lunar date: as calculated' : 'Lunar date: one day ' + (offset > 0 ? 'later' : 'earlier'));
+    }
+    else if (k === 461 || k === 8 || k === 27) { try { window.close(); } catch (er) {} }
+    else return;
+    e.preventDefault();
+  }, false);
+
+  goToday(); renderSide();
+  var shownDay = todayJdn();
+  setInterval(function () { renderSide(); if (todayJdn() !== shownDay) { shownDay = todayJdn(); renderMonth(); } }, 15000);  // new day: move the highlight
+})();
+</script>
+</body>
+</html>

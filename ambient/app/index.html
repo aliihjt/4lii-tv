@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ambient</title>
+<style>
+  @font-face { font-family: 'Inter'; src: url(fonts/Inter-Regular.ttf); font-weight: normal; }
+  @font-face { font-family: 'Inter'; src: url(fonts/Inter-Bold.ttf); font-weight: bold; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #000; color: #fff; font-family: 'Inter', sans-serif; }
+  .scene { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; display: none; }
+  .scene.on { display: block; }
+  /* rain */
+  #s-rain { background: linear-gradient(#0d1b2a, #1b263b 60%, #24344d); }
+  .drop { position: absolute; top: -120px; width: 2px; height: 90px; background: linear-gradient(rgba(170,200,255,0), rgba(170,200,255,.55));
+    -webkit-animation: fall 0.9s linear infinite; animation: fall 0.9s linear infinite; }
+  @-webkit-keyframes fall { to { -webkit-transform: translate(-60px, 900px); } }
+  @keyframes fall { to { transform: translate(-60px, 900px); } }
+  /* sea */
+  #s-sea { background: linear-gradient(#f6c391 0%, #e88d67 30%, #3c6e91 52%, #12324f 100%); }
+  #s-sea .sun { position: absolute; left: 560px; top: 250px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(#fff4d6, #ffd18a 60%, rgba(255,200,120,0) 72%); }
+  .wave { position: absolute; left: -320px; width: 1920px; height: 260px; border-radius: 45%; -webkit-animation: swell 7.5s ease-in-out infinite; animation: swell 7.5s ease-in-out infinite; }
+  @-webkit-keyframes swell { 0%, 100% { -webkit-transform: translate(0, 0); } 50% { -webkit-transform: translate(-80px, -26px); } }
+  @keyframes swell { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-80px, -26px); } }
+  /* fire */
+  #s-fire { background: radial-gradient(ellipse at 50% 100%, #3a1205 0%, #120604 55%, #050202 100%); }
+  .glow { position: absolute; left: 340px; top: 300px; width: 600px; height: 520px; border-radius: 50%; background: radial-gradient(rgba(255,170,60,.85), rgba(255,90,20,.45) 40%, rgba(255,60,0,0) 70%);
+    -webkit-animation: flick 1.3s ease-in-out infinite alternate; animation: flick 1.3s ease-in-out infinite alternate; }
+  .glow.b { left: 420px; top: 360px; width: 440px; height: 420px; -webkit-animation-duration: .8s; animation-duration: .8s; }
+  @-webkit-keyframes flick { from { opacity: .7; -webkit-transform: scale(.95); } to { opacity: 1; -webkit-transform: scale(1.05); } }
+  @keyframes flick { from { opacity: .7; transform: scale(.95); } to { opacity: 1; transform: scale(1.05); } }
+  .ember { position: absolute; bottom: 160px; width: 4px; height: 4px; border-radius: 50%; background: #ffb347; -webkit-animation: rise 4s linear infinite; animation: rise 4s linear infinite; }
+  @-webkit-keyframes rise { 0% { -webkit-transform: translate(0, 0); opacity: 1; } 100% { -webkit-transform: translate(40px, -480px); opacity: 0; } }
+  @keyframes rise { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(40px, -480px); opacity: 0; } }
+  /* wind */
+  #s-wind { background: linear-gradient(#5d7a92, #9fb4c4 70%, #c7d3dc); }
+  .cloud { position: absolute; width: 520px; height: 180px; border-radius: 50%; background: radial-gradient(ellipse, rgba(255,255,255,.8), rgba(255,255,255,0) 70%);
+    -webkit-animation: drift 40s linear infinite; animation: drift 40s linear infinite; }
+  @-webkit-keyframes drift { from { -webkit-transform: translateX(-600px); } to { -webkit-transform: translateX(1400px); } }
+  @keyframes drift { from { transform: translateX(-600px); } to { transform: translateX(1400px); } }
+  .grass { position: absolute; left: 0; bottom: 0; width: 1280px; height: 120px; background: linear-gradient(#5f7d4a, #3b5230); }
+  /* night */
+  #s-night { background: linear-gradient(#020617, #0b1638 70%, #18264d); }
+  .star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; -webkit-animation: tw 3s ease-in-out infinite alternate; animation: tw 3s ease-in-out infinite alternate; }
+  @-webkit-keyframes tw { from { opacity: .2; } to { opacity: 1; } }
+  @keyframes tw { from { opacity: .2; } to { opacity: 1; } }
+  .moon { position: absolute; left: 960px; top: 90px; width: 110px; height: 110px; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 60px rgba(255,246,216,.5); }
+  .hill { position: absolute; left: -200px; bottom: -300px; width: 1700px; height: 480px; border-radius: 50%; background: #050a18; }
+  /* fan */
+  #s-fan { background: linear-gradient(135deg, #1f2a44, #3b2f4f, #24435a); background-size: 400% 400%; -webkit-animation: shift 30s ease infinite; animation: shift 30s ease infinite; }
+  @-webkit-keyframes shift { 0%, 100% { background-position: 0 50%; } 50% { background-position: 100% 50%; } }
+  @keyframes shift { 0%, 100% { background-position: 0 50%; } 50% { background-position: 100% 50%; } }
+
+  #dim { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: #000; opacity: 0; -webkit-transition: opacity 1.5s; transition: opacity 1.5s; pointer-events: none; }
+  #ui { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px 48px 28px; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.7)); -webkit-transition: opacity .6s; transition: opacity .6s; }
+  #ui.hide { opacity: 0; }
+  #name { font-size: 44px; font-weight: bold; }
+  #state { font-size: 21px; color: rgba(255,255,255,.75); margin-top: 4px; }
+  #help { font-size: 16px; color: rgba(255,255,255,.6); margin-top: 12px; }
+  .k { display: inline-block; padding: 0 8px; border-radius: 6px; background: rgba(255,255,255,.18); margin-right: 5px; }
+  .ky { background: #b59f00; } .kb { background: #1565c0; }
+  #clock { position: absolute; right: 48px; top: 30px; font-size: 40px; font-weight: bold; text-shadow: 0 2px 10px rgba(0,0,0,.6); }
+  #dots { position: absolute; right: 48px; bottom: 34px; }
+  #dots span { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.3); margin-left: 8px; }
+  #dots span.on { background: #fff; }
+</style>
+</head>
+<body>
+<div class="scene" id="s-rain"></div>
+<div class="scene" id="s-sea"><div class="sun"></div></div>
+<div class="scene" id="s-fire"><div class="glow"></div><div class="glow b"></div></div>
+<div class="scene" id="s-wind"><div class="grass"></div></div>
+<div class="scene" id="s-night"><div class="moon"></div><div class="hill"></div></div>
+<div class="scene" id="s-fan"></div>
+<div id="clock"></div>
+<div id="ui"><div id="name"></div><div id="state"></div>
+  <div id="help"><span class="k">◀ ▶</span>Sound &nbsp; <span class="k">OK</span>Play / pause &nbsp; <span class="k">▲▼</span>Volume &nbsp; <span class="k ky">Yellow</span>Sleep timer &nbsp; <span class="k kb">Blue</span>Dim screen &nbsp; <span class="k">Back</span>Exit</div>
+  <div id="dots"></div></div>
+<div id="dim"></div>
+<audio id="au" loop preload="auto"></audio>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function load(k, d) { try { var v = localStorage.getItem('alii.ambient.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function store(k, v) { try { localStorage.setItem('alii.ambient.' + k, JSON.stringify(v)); } catch (e) {} }
+  var SOUNDS = [['rain', 'Rain'], ['sea', 'Sea waves'], ['fire', 'Fireplace'], ['wind', 'Wind'], ['night', 'Summer night'], ['fan', 'Soft fan']];
+  var SLEEP = [0, 15, 30, 45, 60, 90, 120];
+  var idx = load('idx', 0), vol = load('vol', 0.7), sleepI = 0, sleepEnd = 0, dimOn = false, uiT = null, fading = false;
+  if (!(idx >= 0 && idx < SOUNDS.length)) idx = 0;
+  var au = $('au');
+
+  // build scene details once
+  (function () {
+    var i, h = '';
+    for (i = 0; i < 70; i++) h += '<div class="drop" style="left:' + Math.round(Math.random() * 1400) + 'px;-webkit-animation-delay:-' + (Math.random()).toFixed(2) + 's;animation-delay:-' + (Math.random()).toFixed(2) + 's;opacity:' + (0.3 + Math.random() * 0.7).toFixed(2) + '"></div>';
+    $('s-rain').innerHTML = h;
+    var cols = ['rgba(40,90,130,.85)', 'rgba(25,65,100,.9)', 'rgba(15,45,75,.95)'];
+    for (i = 0; i < 3; i++) $('s-sea').innerHTML += '<div class="wave" style="top:' + (410 + i * 70) + 'px;background:' + cols[i] + ';-webkit-animation-delay:-' + (i * 2.1) + 's;animation-delay:-' + (i * 2.1) + 's"></div>';
+    h = ''; for (i = 0; i < 16; i++) h += '<div class="ember" style="left:' + (540 + Math.random() * 200) + 'px;-webkit-animation-delay:-' + (Math.random() * 4).toFixed(2) + 's;animation-delay:-' + (Math.random() * 4).toFixed(2) + 's"></div>';
+    $('s-fire').innerHTML += h;
+    h = ''; for (i = 0; i < 5; i++) h += '<div class="cloud" style="top:' + (40 + i * 70) + 'px;-webkit-animation-delay:-' + (i * 8) + 's;animation-delay:-' + (i * 8) + 's;-webkit-animation-duration:' + (30 + i * 6) + 's;animation-duration:' + (30 + i * 6) + 's"></div>';
+    $('s-wind').innerHTML += h;
+    h = ''; for (i = 0; i < 90; i++) h += '<div class="star" style="left:' + Math.round(Math.random() * 1280) + 'px;top:' + Math.round(Math.random() * 430) + 'px;-webkit-animation-delay:-' + (Math.random() * 3).toFixed(2) + 's;animation-delay:-' + (Math.random() * 3).toFixed(2) + 's"></div>';
+    $('s-night').innerHTML += h;
+  })();
+
+  function showUI() { $('ui').className = ''; clearTimeout(uiT); uiT = setTimeout(function () { $('ui').className = 'hide'; }, 6000); }
+  function state() {
+    var s = au.paused ? 'Paused' : 'Playing';
+    s += ' · Volume ' + Math.round(vol * 100) + '%';
+    if (sleepEnd) { var m = Math.max(0, Math.ceil((sleepEnd - Date.now()) / 60000)); s += ' · Sleep in ' + m + ' min'; }
+    $('state').innerHTML = s;
+  }
+  function pick(i, play) {
+    idx = (i + SOUNDS.length) % SOUNDS.length; store('idx', idx);
+    var sc = document.querySelectorAll('.scene');
+    for (var j = 0; j < sc.length; j++) sc[j].className = 'scene' + (sc[j].id === 's-' + SOUNDS[idx][0] ? ' on' : '');
+    $('name').innerHTML = SOUNDS[idx][1];
+    var d = ''; for (j = 0; j < SOUNDS.length; j++) d += '<span' + (j === idx ? ' class="on"' : '') + '></span>';
+    $('dots').innerHTML = d;
+    au.src = 'sounds/' + SOUNDS[idx][0] + '.wav'; au.volume = vol;
+    if (play) { try { au.play(); } catch (e) {} }
+    state(); showUI();
+  }
+  function tick() {
+    var d = new Date(), h = d.getHours(), m = d.getMinutes();
+    $('clock').innerHTML = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    if (sleepEnd) {
+      var left = sleepEnd - Date.now();
+      if (left <= 30000 && left > 0) { fading = true; au.volume = vol * left / 30000; }   // fade out over the last 30 seconds
+      if (left <= 0) { sleepEnd = 0; sleepI = 0; fading = false; au.pause(); au.volume = vol; dimOn = true; $('dim').style.opacity = 0.92; }
+      state();
+    }
+  }
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (k === 39) pick(idx + 1, !au.paused);
+    else if (k === 37) pick(idx - 1, !au.paused);
+    else if (k === 13 || k === 415 || k === 19) { if (au.paused && k !== 19) { try { au.play(); } catch (er) {} } else au.pause(); }
+    else if (k === 38 || k === 40) { vol = Math.max(0, Math.min(1, Math.round((vol + (k === 38 ? 0.1 : -0.1)) * 10) / 10)); store('vol', vol); if (!fading) au.volume = vol; }
+    else if (k === 405) { sleepI = (sleepI + 1) % SLEEP.length; sleepEnd = SLEEP[sleepI] ? Date.now() + SLEEP[sleepI] * 60000 : 0; fading = false; au.volume = vol; }
+    else if (k === 406) { dimOn = !dimOn; $('dim').style.opacity = dimOn ? 0.92 : 0; }
+    else if (k === 461 || k === 8 || k === 27) { try { window.close(); } catch (er2) {} return; }
+    else { showUI(); return; }
+    if (k !== 406 && dimOn && k !== 405) { dimOn = false; $('dim').style.opacity = 0; }
+    state(); showUI(); e.preventDefault();
+  }, false);
+  au.addEventListener('play', state, false); au.addEventListener('pause', state, false);
+  pick(idx, true); tick(); setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

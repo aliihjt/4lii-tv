@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TikTok</title>
+<style>body{margin:0;width:1280px;height:720px;background:#111111;color:#fff;font:30px Arial,sans-serif;display:flex;display:-webkit-flex;align-items:center;-webkit-align-items:center;justify-content:center;-webkit-justify-content:center;text-align:center}small{display:block;font-size:22px;opacity:.8;margin-top:12px}</style>
+</head><body><div id="m">Opening TikTok through the phone…</div>
+<script>
+// Hands the site to 4lii TV, which shows it from the phone browser, then closes this launcher.
+(function () {
+  var params = { site: "https://www.tiktok.com" };
+  try {
+    var b = new PalmServiceBridge();
+    b.onservicecallback = function (msg) {
+      var r = {}; try { r = JSON.parse(msg); } catch (e) {}
+      if (r.returnValue === false) { document.getElementById('m').innerHTML = '4lii TV is not installed.<small>Install com.alii.home first.</small>'; return; }
+      setTimeout(function () { try { window.close(); } catch (e) {} }, 800);
+    };
+    b.call('luna://com.webos.applicationManager/launch', JSON.stringify({ id: 'com.alii.home', params: params }));
+    window.keepBridge = b;
+  } catch (e) { document.getElementById('m').innerHTML = 'This only works on the TV.'; }
+})();
+</script></body></html>

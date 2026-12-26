@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>4lii Remote</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body { margin: 0; background: #101418; color: #e8eaed; font: 15px/1.35 system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+  #dot { width: 10px; height: 10px; border-radius: 50%; background: #c0392b; flex: none; }
+  #dot.on { background: #2ecc71; } #dot.wait { background: #f1c40f; }
+  #state { flex: 1; color: #aab; font-size: 13px; }
+  main { padding: 0 12px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .row { display: grid; gap: 8px; }
+  .r3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .r4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  button { background: #1f262d; color: #e8eaed; border: 0; border-radius: 12px; min-height: 52px; font: inherit; font-size: 16px; }
+  button:active { background: #33404c; }
+  .pad { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 64px); }
+  .pad button { min-height: 0; font-size: 22px; }
+  #ok { background: #2b5fa8; font-weight: 600; font-size: 17px; }
+  .red { background: #7b2420; } .green { background: #1f6b35; } .yellow { background: #7a6a12; } .blue { background: #1d4d80; }
+  #touch { height: 190px; border-radius: 14px; background: #161c22; border: 1px dashed #3a4652; display: flex; align-items: center; justify-content: center; color: #667; font-size: 13px; text-align: center; touch-action: none; }
+  .type { display: flex; gap: 8px; }
+  .type input { flex: 1; min-width: 0; background: #1f262d; border: 1px solid #333d47; color: #fff; border-radius: 12px; padding: 0 12px; font: inherit; height: 52px; user-select: text; }
+  .type button { padding: 0 14px; }
+  .tabs button { font-size: 14px; }
+  #setup { display: none; padding: 12px; gap: 10px; }
+  #setup input { width: 100%; height: 48px; border-radius: 10px; border: 1px solid #333d47; background: #1f262d; color: #fff; padding: 0 12px; font: inherit; user-select: text; }
+  small { color: #889; }
+  #link { margin: 0 12px 10px; padding: 10px; border-radius: 14px; background: #161c22; display: grid; gap: 8px; }
+  #link.hot { background: #17321f; outline: 2px solid #2ecc71; }
+  #link input { width: 100%; height: 46px; border-radius: 10px; border: 1px solid #333d47; background: #1f262d; color: #fff; padding: 0 12px; font: inherit; user-select: text; }
+  #link .acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+  #link .acts button { min-height: 46px; font-size: 15px; }
+  #link .acts button.main { background: #2b5fa8; }
+  #lmsg { font-size: 13px; color: #9fb; min-height: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <span id="dot"></span><span id="state">Not connected</span>
+  <button id="gear" style="min-height:36px;padding:0 12px;font-size:14px">TV address</button>
+</header>
+<section id="setup">
+  <div>TV address on the home Wi-Fi:</div>
+  <input id="ip" inputmode="decimal" placeholder="192.168.31.151">
+  <button id="save">Connect</button>
+  <small>The first time, the TV asks to allow this remote. Press OK on the TV's own remote.</small>
+</section>
+<section id="link">
+  <input id="lurl" type="url" placeholder="Send a link to the TV (or share one to 4lii Remote)" autocomplete="off">
+  <div class="acts" id="lacts"></div>
+  <div id="lmsg"></div>
+</section>
+<main id="main">
+  <div class="row r3">
+    <button data-k="POWER" id="off">Turn off</button>
+    <button data-k="HOME">Home</button>
+    <button data-app="com.alii.home">4lii TV</button>
+  </div>
+  <div class="row pad">
+    <span></span><button data-k="UP">▲</button><span></span>
+    <button data-k="LEFT">◀</button><button id="ok" data-k="ENTER">OK</button><button data-k="RIGHT">▶</button>
+    <span></span><button data-k="DOWN">▼</button><span></span>
+  </div>
+  <div class="row r3">
+    <button data-k="BACK">Back</button>
+    <button data-k="MENU">Settings</button>
+    <button data-k="EXIT">Exit</button>
+  </div>
+  <div class="row r4">
+    <button data-k="VOLUMEDOWN">Vol −</button>
+    <button data-k="VOLUMEUP">Vol +</button>
+    <button data-k="CHANNELDOWN">CH −</button>
+    <button data-k="CHANNELUP">CH +</button>
+  </div>
+  <div class="row r4">
+    <button data-k="MUTE">Mute</button>
+    <button data-k="REWIND">⏪</button>
+    <button data-k="PLAY">⏯</button>
+    <button data-k="FASTFORWARD">⏩</button>
+  </div>
+  <div class="row r4">
+    <button class="red" data-k="RED"></button>
+    <button class="green" data-k="GREEN"></button>
+    <button class="yellow" data-k="YELLOW"></button>
+    <button class="blue" data-k="BLUE"></button>
+  </div>
+  <div id="touch">Touchpad<br>drag to move the pointer, tap to click,<br>two fingers to scroll</div>
+  <div class="type">
+    <input id="txt" size="4" placeholder="Type on the TV" autocomplete="off">
+    <button id="send">Send</button>
+    <button id="del">⌫</button>
+  </div>
+  <div class="row r3 tabs">
+    <button data-app="com.alii.player">Player</button>
+    <button data-app="com.alii.web">Web</button>
+    <button data-app="com.alii.files">Files</button>
+  </div>
+</main>
+<script>
+var PAIRING = /*PAIRING*/null;
+var ws = null, pointer = null, ids = 0, pending = {}, retry = null;
+var $ = function (id) { return document.getElementById(id); };
+
+function setState(text, cls) { $('state').textContent = text; $('dot').className = cls || ''; }
+function tvIp() { return localStorage.getItem('tv') || '10.5.0.163'; }
+var ready = false, afterReady = [];
+function whenReady(fn) { if (ready && ws && ws.readyState === 1) fn(); else { afterReady.push(fn); if (!ws || ws.readyState > 1) connect(); } }
+function flushReady() { ready = true; var q = afterReady; afterReady = []; q.forEach(function (f) { f(); }); }
+
+function connect() {
+  clearTimeout(retry);
+  if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} }
+  pointer = null;
+  setState('Connecting to ' + tvIp() + '…', 'wait');
+  ws = new WebSocket('ws://' + tvIp() + ':3000');
+  ws.onopen = function () {
+    var p = JSON.parse(JSON.stringify(PAIRING));
+    var key = localStorage.getItem('key');
+    if (key) p['client-key'] = key;
+    send('register', null, p, function (r) {
+      if (r['client-key']) {
+        localStorage.setItem('key', r['client-key']);
+        setState('Connected', 'on');
+        openPointer();
+        flushReady();
+      } else if (r.pairingType) {
+        setState('Allow this remote on the TV (press OK there)', 'wait');
+        return true; // keep waiting for "registered"
+      }
+    });
+  };
+  ws.onmessage = function (ev) {
+    var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    var cb = pending[m.id];
+    if (m.type === 'error') { delete pending[m.id]; if (/denied|cancel/i.test(m.error || '')) setState('The TV did not allow this remote', ''); return; }
+    if (cb && !cb(m.payload || {})) delete pending[m.id];
+  };
+  ws.onclose = function () { ready = false; setState('Not connected. Retrying…', ''); retry = setTimeout(connect, 4000); };
+}
+
+function send(type, uri, payload, cb) {
+  if (!ws || ws.readyState !== 1) { setState('Not connected', ''); return; }
+  var id = 'r' + (++ids);
+  if (cb) pending[id] = cb;
+  var m = { type: type, id: id, payload: payload || {} };
+  if (uri) m.uri = uri;
+  ws.send(JSON.stringify(m));
+}
+function req(uri, payload, cb) { send('request', uri, payload, cb); }
+
+function openPointer() {
+  req('ssap://com.webos.service.networkinput/getPointerInputSocket', {}, function (r) {
+    if (!r.socketPath) return;
+    pointer = new WebSocket(r.socketPath);
+    pointer.onclose = function () { pointer = null; };
+  });
+}
+function pt(msg) { if (pointer && pointer.readyState === 1) pointer.send(msg + '\n\n'); }
+
+function key(name) {
+  if (navigator.vibrate) navigator.vibrate(12);
+  if (name === 'POWER') { if (confirm('Turn the TV off?')) req('ssap://system/turnOff'); return; }
+  if (name === 'VOLUMEUP') return req('ssap://audio/volumeUp');
+  if (name === 'VOLUMEDOWN') return req('ssap://audio/volumeDown');
+  if (name === 'MUTE') {
+    return req('ssap://audio/getStatus', {}, function (s) { req('ssap://audio/setMute', { mute: !s.mute }); });
+  }
+  if (pointer) pt('type:button\nname:' + name);
+  else { openPointer(); setTimeout(function () { pt('type:button\nname:' + name); }, 600); }
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.k) key(b.dataset.k);
+  if (b.dataset.app) req('ssap://system.launcher/launch', { id: b.dataset.app });
+});
+
+// Hold a direction button to repeat it.
+var holdTimer = null;
+document.addEventListener('touchstart', function (e) {
+  var b = e.target.closest('.pad button, [data-k^=VOLUME]');
+  if (!b || b.id === 'ok') return;
+  holdTimer = setTimeout(function rep() { key(b.dataset.k); holdTimer = setTimeout(rep, 140); }, 450);
+}, { passive: true });
+['touchend', 'touchcancel'].forEach(function (n) { document.addEventListener(n, function () { clearTimeout(holdTimer); }); });
+
+// Touchpad
+(function () {
+  var t = $('touch'), last = null, moved = 0, start = 0, fingers = 0, acc = 0;
+  t.addEventListener('touchstart', function (e) {
+    e.preventDefault();
+    fingers = e.touches.length; start = Date.now(); moved = 0; acc = 0;
+    last = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  });
+  t.addEventListener('touchmove', function (e) {
+    e.preventDefault();
+    var x = e.touches[0].clientX, y = e.touches[0].clientY;
+    var dx = x - last.x, dy = y - last.y;
+    last = { x: x, y: y }; moved += Math.abs(dx) + Math.abs(dy);
+    if (e.touches.length >= 2 || fingers >= 2) {
+      acc += dy;
+      if (Math.abs(acc) > 12) { pt('type:scroll\ndx:0\ndy:' + (acc > 0 ? -1 : 1)); acc = 0; }
+    } else {
+      pt('type:move\ndx:' + Math.round(dx * 1.6) + '\ndy:' + Math.round(dy * 1.6) + '\ndown:0');
+    }
+  });
+  t.addEventListener('touchend', function (e) {
+    e.preventDefault();
+    if (e.touches.length === 0 && moved < 8 && Date.now() - start < 300 && fingers === 1) pt('type:click');
+  });
+})();
+
+// Typing goes into whatever text box is open on the TV.
+$('send').onclick = function () {
+  var v = $('txt').value;
+  if (v) req('ssap://com.webos.service.ime/insertText', { text: v, replace: 0 });
+  $('txt').value = '';
+  setTimeout(function () { req('ssap://com.webos.service.ime/sendEnterKey'); }, 150);
+};
+$('txt').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('send').onclick(); });
+$('del').onclick = function () { req('ssap://com.webos.service.ime/deleteCharacters', { count: 1 }); };
+
+$('gear').onclick = function () {
+  var s = $('setup'), open = s.style.display === 'grid';
+  s.style.display = open ? 'none' : 'grid';
+  $('ip').value = tvIp();
+};
+$('save').onclick = function () {
+  var v = $('ip').value.trim();
+  if (v) localStorage.setItem('tv', v);
+  $('setup').style.display = 'none';
+  connect();
+};
+window.onPhoneBack = function () { key('BACK'); };
+
+// ---------- Send a link to the TV ----------
+// Any page opens on the TV through the 4lii TV phone browser; YouTube links can go to the TV's own
+// YouTube app, and links straight to a video file or live stream go to the Player app.
+function firstUrl(t) { var m = String(t || '').match(/https?:\/\/[^\s<>"']+/i); return m ? m[0].replace(/[).,!?]+$/, '') : ''; }
+function ytId(u) {
+  var m = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i);
+  return m ? m[1] : '';
+}
+function isMedia(u) { return /\.(mp4|m4v|webm|mkv|mov|mp3|m4a|aac|m3u8?)(\?|#|$)/i.test(u); }
+function lmsg(t) { $('lmsg').textContent = t || ''; }
+function launch(id, extra, label) {
+  lmsg('Sending…');
+  whenReady(function () {
+    var p = { id: id }; for (var k in extra) p[k] = extra[k];
+    req('ssap://system.launcher/launch', p, function (r) {
+      lmsg(r.returnValue === false ? 'The TV refused: ' + (r.errorText || 'error') : 'Sent to the TV: ' + label);
+    });
+  });
+}
+function renderActs() {
+  var u = firstUrl($('lurl').value), box = $('lacts'), h = '';
+  if (!u) { box.innerHTML = ''; return; }
+  var y = ytId(u);
+  if (y) h += '<button class="main" data-send="yt">TV\u2019s YouTube app</button>';
+  if (isMedia(u)) h += '<button class="main" data-send="player">Play in Player</button>';
+  h += '<button' + (y || isMedia(u) ? '' : ' class="main"') + ' data-send="phone">Open on the TV</button>';
+  if (window.Phone) h += '<button data-send="later">Watch later</button>';
+  box.innerHTML = h;
+}
+$('lurl').addEventListener('input', function () { $('link').className = ''; renderActs(); lmsg(''); });
+$('lacts').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  e.stopPropagation();
+  var u = firstUrl($('lurl').value); if (!u) return;
+  var how = b.getAttribute('data-send');
+  if (how === 'later') {
+    var title = sharedTitle && sharedTitle.url === u ? sharedTitle.title : '';
+    if (Phone.later(u, title)) lmsg('Saved. On the TV: Player \u203a Watch later (' + Phone.laterCount() + ' saved).');
+    else lmsg('That link could not be saved.');
+    return;
+  }
+  if (how === 'yt') { var id = ytId(u); launch('youtube.leanback.v4', { contentId: id, params: { contentTarget: 'https://www.youtube.com/tv?v=' + id } }, 'YouTube'); }
+  else if (how === 'player') launch('com.alii.player', { params: { url: u } }, 'Player');
+  else launch('com.alii.home', { params: { site: u } }, '4lii TV phone browser');
+});
+// Called by the app when something is shared to 4lii Remote.
+var sharedTitle = null;
+window.onShared = function (text) {
+  var u = firstUrl(text);
+  // Apps often share "Title https://link"; keep the words as the title for Watch later.
+  var t = String(text || '').replace(u, '').replace(/\s+/g, ' ').replace(/^[\s\-\u2013:|]+|[\s\-\u2013:|]+$/g, '');
+  sharedTitle = u ? { url: u, title: t.slice(0, 200) } : null;
+  if (!u) { lmsg('No link in what was shared.'); return; }
+  $('lurl').value = u; $('link').className = 'hot'; renderActs(); lmsg('Choose where to open it on the TV.');
+  window.scrollTo(0, 0);
+};
+
+connect();
+</script>
+</body>
+</html>

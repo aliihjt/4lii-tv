@@ -1,0 +1,15 @@
+{
+  "id": "com.alii.w.aparat",
+  "version": "1.0.0",
+  "vendor": "Alii",
+  "type": "web",
+  "main": "index.html",
+  "title": "Aparat",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "resolution": "1280x720",
+  "disableBackHistoryAPI": true,
+  "bgImage": "banner.jpg",
+  "splashBackground": "splash.jpg",
+  "bgColor": "#ed145b"
+}

@@ -1,0 +1,5 @@
+{
+  "id": "com.alii.files.service",
+  "description": "File listing for the Files app",
+  "services": [ { "name": "com.alii.files.service", "description": "File listing" } ]
+}

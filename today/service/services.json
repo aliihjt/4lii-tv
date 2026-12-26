@@ -1,0 +1,5 @@
+{
+  "id": "com.alii.today.service",
+  "description": "Finds devices on the home network for the Today app",
+  "services": [ { "name": "com.alii.today.service", "description": "Network scanner" } ]
+}

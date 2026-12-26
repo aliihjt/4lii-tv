@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Controller Check</title>
+<style>
+  @font-face { font-family: 'Inter'; src: url(fonts/Inter-Regular.ttf); font-weight: normal; }
+  @font-face { font-family: 'Inter'; src: url(fonts/Inter-Bold.ttf); font-weight: bold; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; color: #eef3f8; font-family: 'Inter', sans-serif; background: #0e1116; }
+  h1 { margin: 0; font-size: 34px; }
+  #top { position: absolute; left: 48px; top: 34px; right: 48px; }
+  #top p { margin: 6px 0 0; font-size: 18px; color: rgba(238,243,248,.65); }
+  .col { position: absolute; top: 120px; bottom: 70px; width: 570px; }
+  #l { left: 48px; } #r { right: 48px; }
+  h2 { margin: 0 0 10px; font-size: 21px; color: #9fb3c8; font-weight: normal; }
+  .row { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; font-size: 19px; line-height: 38px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .yes { color: #69f0ae; font-weight: bold; } .no { color: #ff8a80; font-weight: bold; }
+  #pads { font-size: 18px; line-height: 1.5; min-height: 150px; }
+  .pad { background: rgba(255,255,255,.06); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; }
+  .btn { display: inline-block; min-width: 30px; text-align: center; margin: 2px; border-radius: 6px; background: rgba(255,255,255,.12); font-size: 15px; }
+  .btn.on { background: #43a047; }
+  .axis { display: inline-block; width: 120px; height: 10px; margin-right: 10px; background: rgba(255,255,255,.12); border-radius: 5px; position: relative; vertical-align: middle; }
+  .axis i { position: absolute; top: -3px; width: 6px; height: 16px; margin-left: -3px; background: #4fc3f7; border-radius: 3px; }
+  #keys { font-size: 17px; line-height: 1.55; font-family: monospace; height: 180px; overflow: hidden; background: rgba(255,255,255,.04); border-radius: 12px; padding: 10px 14px; }
+  #verdict { margin-top: 14px; font-size: 18px; line-height: 1.5; background: rgba(79,195,247,.12); border-radius: 12px; padding: 10px 14px; }
+  #help { position: absolute; left: 48px; right: 48px; bottom: 22px; font-size: 17px; color: rgba(238,243,248,.55); }
+</style>
+</head>
+<body>
+<div id="top"><h1>Controller Check</h1><p>Connect a USB gamepad, or pair a Bluetooth one in the TV's settings, then press its buttons here.</p></div>
+<div class="col" id="l">
+  <h2>What this TV's browser supports</h2>
+  <div id="caps"></div>
+  <div id="verdict"></div>
+</div>
+<div class="col" id="r">
+  <h2>Gamepads seen</h2>
+  <div id="pads">None yet. Press a button on the controller (browsers only list a gamepad after its first button press).</div>
+  <h2>Keys received</h2>
+  <div id="keys"></div>
+</div>
+<div id="help">Every button press is shown here, so only the remote's <b>Back</b> button closes this app.</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var getPads = navigator.getGamepads ? function () { return navigator.getGamepads(); } :
+    navigator.webkitGetGamepads ? function () { return navigator.webkitGetGamepads(); } : null;
+  var hasRTC = !!(window.RTCPeerConnection || window.webkitRTCPeerConnection);
+  var hasMSE = !!(window.MediaSource || window.WebKitMediaSource);
+  var v = document.createElement('video');
+  var h264 = !!(v.canPlayType && v.canPlayType('video/mp4; codecs="avc1.42E01E"'));
+  var chrome = /Chrome\/(\d+)/.exec(navigator.userAgent), webkit = /AppleWebKit\/([\d.]+)/.exec(navigator.userAgent);
+  var CAPS = [
+    ['Gamepad API (controllers in web pages)', !!getPads],
+    ['WebRTC (game and video streaming)', hasRTC],
+    ['Media Source (adaptive video)', hasMSE],
+    ['H.264 video', h264],
+    ['WebSocket', !!window.WebSocket]
+  ];
+  var html = '';
+  for (var i = 0; i < CAPS.length; i++) html += '<div class="row"><span>' + CAPS[i][0] + '</span><span class="' + (CAPS[i][1] ? 'yes">Yes' : 'no">No') + '</span></div>';
+  html += '<div class="row"><span>Browser engine</span><span>' + esc(chrome ? 'Chrome ' + chrome[1] : webkit ? 'WebKit ' + webkit[1] : 'unknown') + '</span></div>';
+  $('caps').innerHTML = html;
+  var seenPad = false, seenKeys = 0;
+
+  function verdict() {
+    var t = [];
+    t.push(hasRTC ? 'WebRTC is present, so cloud gaming streams could load here (still needs a modern engine).'
+                  : '<b>Xbox Cloud Gaming cannot run on this TV:</b> its streams need WebRTC, which this browser lacks.');
+    if (seenPad) t.push('<b>A gamepad works in web pages.</b> Games made for the browser can use it.');
+    else if (!getPads && seenKeys) t.push('No Gamepad API, but the controller sends key presses, so it can drive TV apps like a remote.');
+    else if (!getPads) t.push('This browser has no Gamepad API. A controller can only work if it sends normal key presses (see the list on the right).');
+    $('verdict').innerHTML = t.join('<br>');
+  }
+
+  function poll() {
+    if (getPads) {
+      var pads = getPads() || [], out = '';
+      for (var i = 0; i < pads.length; i++) {
+        var p = pads[i]; if (!p) continue;
+        seenPad = true;
+        var b = '', a = '', j;
+        for (j = 0; j < p.buttons.length; j++) { var pr = typeof p.buttons[j] === 'object' ? p.buttons[j].pressed : p.buttons[j] > 0.5; b += '<span class="btn' + (pr ? ' on' : '') + '">' + j + '</span>'; }
+        for (j = 0; j < p.axes.length; j++) a += '<span class="axis"><i style="left:' + Math.round((p.axes[j] + 1) * 50) + '%"></i></span>';
+        out += '<div class="pad"><b>' + esc(p.id || 'Gamepad ' + i) + '</b>' + (p.mapping ? ' (' + esc(p.mapping) + ' layout)' : '') + '<br>' + b + '<br>' + a + '</div>';
+      }
+      if (out) $('pads').innerHTML = out;
+    } else $('pads').innerHTML = '<span class="no">This browser cannot see gamepads directly.</span> If the controller sends key presses, they appear below.';
+    verdict();
+  }
+  setInterval(poll, 100);
+
+  var log = [];
+  document.addEventListener('keydown', function (e) {
+    if (e.keyCode === 461) { try { window.close(); } catch (er) {} return; }
+    seenKeys++;
+    log.unshift('key ' + e.keyCode + (e.keyIdentifier ? '  ' + e.keyIdentifier : '') + (e.key ? '  ' + e.key : ''));
+    if (log.length > 8) log.pop();
+    $('keys').innerHTML = esc(log.join('\n')).replace(/\n/g, '<br>');
+    e.preventDefault();
+  }, false);
+  window.addEventListener('gamepadconnected', function () { poll(); }, false);
+  poll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>4lii TV</title>
+<style>
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#0b2440;color:#eaf3fb;font-family:"LG Display","Museo Sans",Arial,sans-serif}
+.view{position:absolute;top:0;left:0;width:1280px;height:720px;display:none}
+#home{display:block;background:#0b2440}
+#band{height:250px;padding:40px 64px 0;box-sizing:border-box;background:#0e4d8c;display:flex;display:-webkit-flex}
+#clock{font-size:96px;font-weight:600;line-height:1;letter-spacing:-2px}
+#dates{margin-top:14px;font-size:26px;color:#cfe3f5}
+#dates span{display:block;margin-top:6px;font-size:22px;color:#9fc3e4}
+#left{-webkit-flex:1;flex:1}
+#note{width:330px;margin-right:36px;background:#f7d774;color:#1d1a10;padding:18px 22px;box-sizing:border-box;height:160px;font-size:22px;line-height:1.45;overflow:hidden;unicode-bidi:-webkit-plaintext;unicode-bidi:plaintext}
+#note b{display:block;font-size:16px;color:#6b5a1a;margin-bottom:6px}
+#weather{width:230px;text-align:right}
+#temp{font-size:72px;font-weight:600;line-height:1}
+#wtext{font-size:22px;color:#cfe3f5;margin-top:10px}
+#city{font-size:18px;color:#9fc3e4;margin-top:6px}
+#grid{padding:34px 64px 0;display:flex;display:-webkit-flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.tile{width:178px;height:176px;margin:0 14px 18px 0;box-sizing:border-box;border:4px solid transparent;padding:18px 16px;display:flex;display:-webkit-flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:flex-end;justify-content:flex-end}
+.tile:nth-child(6n){margin-right:0}
+.tile b{font-size:25px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile span{font-size:16px;color:rgba(255,255,255,.78);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile i{font-style:normal;font-size:44px;font-weight:700;color:rgba(255,255,255,.9);margin-bottom:auto}
+.tile.sel{border-color:#f7d774;-webkit-transform:scale(1.06);transform:scale(1.06)}
+#hint{position:absolute;left:64px;bottom:22px;font-size:18px;color:#7fa6c9}
+#hint b{color:#eaf3fb}
+#toast{position:absolute;top:24px;right:40px;background:#c62828;color:#fff;padding:14px 22px;font-size:22px;display:none;max-width:700px;z-index:9}
+/* Claude */
+#claude{background:#f4efe6;color:#1f1b16}
+#chead{height:84px;padding:0 56px;background:#d97757;color:#fff;display:flex;display:-webkit-flex;-webkit-align-items:center;align-items:center}
+#chead h2{margin:0;font-size:32px;font-weight:600;-webkit-flex:1;flex:1}
+#chead span{font-size:20px;opacity:.9}
+#msgs{position:absolute;top:84px;left:0;right:0;bottom:150px;overflow:hidden;padding:10px 56px;box-sizing:border-box}
+.m{margin:14px 0;max-width:1060px;font-size:24px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word;unicode-bidi:-webkit-plaintext;unicode-bidi:plaintext;text-align:start}
+.m.u{background:#e7dccb;padding:12px 18px;margin-left:auto;width:-webkit-fit-content;max-width:900px}
+.m.a{padding:4px 0}
+.m.e{color:#b3261e}
+#cbox{position:absolute;left:56px;right:56px;bottom:62px;height:70px}
+#cin{width:100%;height:70px;font-size:26px;padding:0 20px;box-sizing:border-box;border:4px solid #c9bba5;background:#fff;color:#111;outline:none;unicode-bidi:-webkit-plaintext;unicode-bidi:plaintext}
+#cin.sel{border-color:#d97757}
+#chint{position:absolute;left:56px;bottom:18px;font-size:18px;color:#7b6f60}
+#chint b{color:#1f1b16}
+/* phone browser */
+#phone{background:#000}
+#phone img{position:absolute;top:0;left:0;width:1280px;height:720px;display:none}
+#pcur{position:absolute;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:28px solid #fff;-webkit-transform:rotate(-28deg);transform:rotate(-28deg);-webkit-transform-origin:0 0;transform-origin:0 0;margin:0;z-index:3;-webkit-filter:drop-shadow(0 0 3px #000)}
+#pcur:after{content:'';position:absolute;left:-6px;top:4px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:15px solid #1a73e8}
+#pmsg{position:absolute;top:0;left:0;right:0;bottom:0;display:none;color:#cfe3f5;font-size:28px;line-height:1.5;text-align:center;padding-top:250px;z-index:2}
+#pbar{position:absolute;left:0;right:0;bottom:0;height:46px;line-height:46px;padding:0 24px;background:rgba(0,0,0,.72);font-size:18px;color:#cfe3f5;z-index:4;white-space:nowrap;overflow:hidden}
+#pbar b{color:#fff}
+#pbar .k{display:inline-block;width:14px;height:14px;margin:0 6px 0 16px;vertical-align:-1px}
+#ptype{position:absolute;left:140px;right:140px;top:260px;z-index:5;display:none;background:#0e4d8c;padding:20px 24px 24px}
+#ptype label{display:block;font-size:22px;margin-bottom:12px}
+#pin{width:100%;height:60px;font-size:28px;padding:0 16px;box-sizing:border-box;border:0;background:#fff;color:#111;outline:none;unicode-bidi:-webkit-plaintext;unicode-bidi:plaintext}
+/* settings */
+#settings{background:#0b2440}
+#settings h2{margin:0;height:84px;line-height:84px;padding:0 64px;font-size:32px;font-weight:600;background:#0e4d8c}
+.f{margin:12px 64px 0;padding:10px 22px;border:4px solid transparent;background:#12365c}
+.f.sel{border-color:#f7d774}
+.f label{display:block;font-size:20px;color:#9fc3e4;margin-bottom:8px}
+.f input{width:100%;height:48px;font-size:24px;padding:0 16px;box-sizing:border-box;border:0;background:#fff;color:#111;outline:none}
+.f .val{font-size:26px}
+.f small{display:block;font-size:16px;color:#7fa6c9;margin-top:6px;line-height:1.35}
+</style>
+</head>
+<body>
+<div id="home" class="view">
+  <div id="band">
+    <div id="left"><div id="clock"></div><div id="dates"></div></div>
+    <div id="note"></div>
+    <div id="weather"><div id="temp">--</div><div id="wtext"></div><div id="city"></div></div>
+  </div>
+  <div id="grid"></div>
+  <div id="hint"><b>OK</b> open &nbsp; <b>Arrows</b> move &nbsp; <b>Back</b> close 4lii TV</div>
+</div>
+
+<div id="claude" class="view">
+  <div id="chead"><h2>Claude</h2><span id="cmodel"></span></div>
+  <div id="msgs"></div>
+  <div id="cbox"><input id="cin" type="text" placeholder="Ask Claude anything… (فارسی یا English)" autocomplete="off" spellcheck="false"></div>
+  <div id="chint"><b>OK</b> send &nbsp; <b>Up/Down</b> scroll &nbsp; <b>Red</b> new chat &nbsp; <b>Back</b> home</div>
+</div>
+
+<div id="phone" class="view">
+  <img id="pimg0" alt=""><img id="pimg1" alt="">
+  <div id="pmsg"></div>
+  <div id="pcur"></div>
+  <div id="ptype"><label id="plabel">Type</label><input id="pin" type="text" autocomplete="off" spellcheck="false"></div>
+  <div id="pbar"><b>Arrows</b> pointer &nbsp;<b>OK</b> click &nbsp;<b>CH±</b> scroll &nbsp;<b>Back</b> page back<span class="k" style="background:#e53935"></span>home<span class="k" style="background:#43a047"></span>type<span class="k" style="background:#fdd835"></span>address<span class="k" style="background:#1e88e5"></span>reload</div>
+  <audio id="paud" preload="none"></audio>
+</div>
+
+<div id="settings" class="view">
+  <h2>4lii TV settings</h2>
+  <div class="f" id="f0"><label>Claude API key (optional: without it, the Claude tile opens claude.ai via the phone)</label><input id="key" type="password" autocomplete="off" placeholder="sk-ant-…"><small>From console.anthropic.com › API keys. It is kept on this TV only, and anyone using this TV's 4lii app could use it. Set a spending limit in the console.</small></div>
+  <div class="f" id="f1"><label>Claude model (Left/Right to change)</label><div class="val" id="model"></div></div>
+  <div class="f" id="f2"><label>Weather city (Left/Right to change)</label><div class="val" id="cityv"></div></div>
+  <div class="f" id="f3"><label>Note on the home screen</label><input id="notein" type="text" autocomplete="off" placeholder="Write a short note"></div>
+  <div class="f" id="f4"><label>Phone browser address</label><input id="phonein" type="text" autocomplete="off" placeholder="e.g. 192.168.31.50"><small>The address the "4lii TV Server" app shows on the phone, e.g. 192.168.31.50</small></div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function load(k, d) { try { var x = localStorage.getItem('alii.home.' + k); return x === null ? d : JSON.parse(x); } catch (e) { return d; } }
+  function store(k, x) { try { localStorage.setItem('alii.home.' + k, JSON.stringify(x)); } catch (e) {} }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(t, ok) { var el = $('toast'); el.textContent = t; el.style.background = ok ? '#2e7d32' : '#c62828'; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { el.style.display = 'none'; }, 3500); }
+
+  var MODELS = [
+    { id: 'claude-sonnet-5-6', name: 'Claude Sonnet 5.6 (balanced)' },
+    { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5 (fastest, cheapest)' },
+    { id: 'claude-opus-5-6', name: 'Claude Opus 5.6 (most capable)' }
+  ];
+  var CITIES = [
+    ['Tehran', 'تهران', 35.69, 51.39], ['Mashhad', 'مشهد', 36.30, 59.61], ['Isfahan', 'اصفهان', 32.65, 51.67],
+    ['Shiraz', 'شیراز', 29.59, 52.58], ['Tabriz', 'تبریز', 38.08, 46.29], ['Karaj', 'کرج', 35.84, 50.94],
+    ['Ahvaz', 'اهواز', 31.32, 48.67], ['Qom', 'قم', 34.64, 50.88], ['Rasht', 'رشت', 37.28, 49.58], ['Kermanshah', 'کرمانشاه', 34.31, 47.07]
+  ];
+  var cfg = { key: load('key', ''), model: load('model', 0), city: load('city', 0), note: load('note', ''), phone: load('phone', '') };
+
+  var TILES = [
+    { t: 'Claude', s: 'claude.ai via phone', i: 'C', c: '#d97757', go: 'claude' },
+    { t: 'Player', s: 'Links & live TV', i: '▶', c: '#f26b1d', app: 'com.alii.player' },
+    { t: 'Browser', s: 'Via phone: Instagram…', i: '⌘', c: '#7b3fbf', go: 'phone' },
+    { t: 'Files', s: 'USB & TV storage', i: '▤', c: '#0b5c6b', app: 'com.alii.files' },
+    { t: 'Web', s: 'Website shortcuts', i: '◎', c: '#c62828', app: 'com.alii.web' },
+    { t: 'Persian Sat', s: 'Free satellite channels', i: 'SAT', c: '#0f6e8c', app: 'com.alii.sat' },
+    { t: 'Namava', s: 'نماوا', i: 'N', c: '#1f2a44', app: 'shatel.namava' },
+    { t: 'Netflix', s: 'Netflix', i: 'N', c: '#7a0b0b', app: 'netflix' },
+    { t: 'YouTube', s: 'LG YouTube app', i: 'Y', c: '#5a1414', app: 'youtube.leanback.v4' },
+    { t: 'TV browser', s: 'LG web browser', i: 'W', c: '#30475e', app: 'com.webos.app.browser' },
+    { t: 'TV settings', s: 'Picture, sound', i: '⚙', c: '#3c4a57', app: 'com.palm.app.settings' },
+    { t: '4lii settings', s: 'Claude key, city, note', i: '4', c: '#0e4d8c', go: 'settings' }
+  ];
+  var view = 'home', sel = 0, fsel = 0;
+
+  // ---------- home ----------
+  var FA_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+  var FA_DAYS = ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'];
+  function fa(n) { return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.charAt(+d); }); }
+  function toJalali(gy, gm, gd) {
+    var g = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334], gy2 = gm > 2 ? gy + 1 : gy;
+    var d = 355666 + 365 * gy + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) + gd + g[gm - 1];
+    var jy = -1595 + 33 * Math.floor(d / 12053); d %= 12053; jy += 4 * Math.floor(d / 1461); d %= 1461;
+    if (d > 365) { jy += Math.floor((d - 1) / 365); d = (d - 1) % 365; }
+    return d < 186 ? [jy, 1 + Math.floor(d / 31), 1 + d % 31] : [jy, 7 + Math.floor((d - 186) / 30), 1 + (d - 186) % 30];
+  }
+  function tick() {
+    var n = new Date(), h = n.getHours(), m = n.getMinutes();
+    $('clock').textContent = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    var j = toJalali(n.getFullYear(), n.getMonth() + 1, n.getDate());
+    $('dates').innerHTML = '<div dir="rtl" style="text-align:left">' + FA_DAYS[n.getDay()] + ' ' + fa(j[2]) + ' ' + FA_MONTHS[j[1] - 1] + ' ' + fa(j[0]) + '</div><span>' + n.toDateString() + '</span>';
+  }
+  var WMO = { 0: 'Clear · صاف', 1: 'Mostly clear · کمی ابری', 2: 'Partly cloudy · نیمه‌ابری', 3: 'Cloudy · ابری', 45: 'Fog · مه', 48: 'Fog · مه', 51: 'Drizzle · نم‌نم باران', 53: 'Drizzle · نم‌نم باران', 55: 'Drizzle · نم‌نم باران', 61: 'Rain · باران', 63: 'Rain · باران', 65: 'Heavy rain · باران شدید', 71: 'Snow · برف', 73: 'Snow · برف', 75: 'Heavy snow · برف شدید', 80: 'Showers · رگبار', 81: 'Showers · رگبار', 82: 'Showers · رگبار', 95: 'Storm · طوفان', 96: 'Storm · طوفان', 99: 'Storm · طوفان' };
+  function weather() {
+    var c = CITIES[cfg.city] || CITIES[0];
+    $('city').textContent = c[0] + ' · ' + c[1];
+    var x = new XMLHttpRequest();
+    x.timeout = 15000;
+    x.onload = function () {
+      try { var r = JSON.parse(x.responseText).current; $('temp').textContent = Math.round(r.temperature_2m) + '°'; $('wtext').textContent = WMO[r.weather_code] || ''; }
+      catch (e) { $('wtext').textContent = 'Weather unavailable'; }
+    };
+    x.onerror = x.ontimeout = function () { $('wtext').textContent = 'No internet'; };
+    x.open('GET', 'http://api.open-meteo.com/v1/forecast?latitude=' + c[2] + '&longitude=' + c[3] + '&current=temperature_2m,weather_code');
+    x.send();
+  }
+  function noteRender() { $('note').innerHTML = '<b>NOTE · یادداشت</b>' + (cfg.note ? esc(cfg.note) : '<span style="color:#8a7a3a">Add a note in 4lii settings</span>'); }
+  function renderHome() {
+    $('grid').innerHTML = TILES.map(function (x, i) {
+      return '<div class="tile' + (i === sel ? ' sel' : '') + '" style="background:' + x.c + '"><i>' + x.i + '</i><b>' + esc(x.t) + '</b><span>' + esc(x.s) + '</span></div>';
+    }).join('');
+  }
+  function launch(id) {
+    try {
+      var b = new PalmServiceBridge();
+      b.onservicecallback = function (msg) { var r = {}; try { r = JSON.parse(msg); } catch (e) {} if (r.returnValue === false) toast('This app is not installed yet (' + id + ').'); };
+      b.call('luna://com.webos.applicationManager/launch', JSON.stringify({ id: id }));
+      window.lastBridge = b;
+    } catch (e) { toast('Can\'t open apps here: ' + e); }
+  }
+  // ---------- phone browser ----------
+  // The phone app (4lii TV Server) runs a real browser; this screen shows its picture (JPEG frames),
+  // plays its sound, and sends the remote's pointer, clicks and typing back to it. Port 8080.
+  var ph = { on: false, x: 640, y: 360, n: 0, cur: 0, fails: 0, typing: '', id: 'tv' + Math.floor(Math.random() * 1e9), held: 0, lastKey: 0 };
+  function phBase() { return 'http://' + cfg.phone.replace(/:.*$/, '') + ':8080'; }
+  function phSend(q) {
+    try { var x = new XMLHttpRequest(); x.open('GET', phBase() + '/input?' + q + '&_=' + (++ph.n), true); x.send(); } catch (e) {}
+  }
+  function phMsg(t) { var m = $('pmsg'); m.innerHTML = t; m.style.display = t ? 'block' : 'none'; }
+  function phCursor() { var c = $('pcur'); c.style.left = ph.x + 'px'; c.style.top = ph.y + 'px'; }
+  // Two images take turns, so the old picture stays up until the next one has fully loaded.
+  function phFrame() {
+    if (!ph.on) return;
+    var next = $('pimg' + (1 - ph.cur));
+    next.onload = function () {
+      if (!ph.on) return;
+      next.style.display = 'block'; $('pimg' + ph.cur).style.display = 'none'; ph.cur = 1 - ph.cur;
+      phMsg(''); ph.fails = 0; phFrame();
+    };
+    next.onerror = function () {
+      if (!ph.on) return;
+      ph.fails++;
+      if (ph.fails > 1) phMsg('Can\'t reach the phone at <b>' + esc(cfg.phone) + '</b>.<br>Open "4lii TV Server" on the phone and check it\'s on the same Wi-Fi.<br><small>Retrying…</small>');
+      setTimeout(phFrame, Math.min(5000, 600 * ph.fails));
+    };
+    next.src = phBase() + '/frame.jpg?c=' + ph.id + '&n=' + (++ph.n);
+  }
+  function phAudio() {
+    var a = $('paud');
+    if (!ph.on) { try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {} return; }
+    a.src = phBase() + '/audio.wav?n=' + (++ph.n);
+    try { a.play(); } catch (e) {}
+  }
+  (function () {
+    var a = $('paud'), t = null;
+    function again() { clearTimeout(t); t = setTimeout(function () { if (ph.on) phAudio(); }, 2500); }
+    a.addEventListener('error', again); a.addEventListener('ended', again); a.addEventListener('stalled', again);
+  })();
+  function openPhone(site) {
+    if (!cfg.phone) { toast('Add the phone\'s address in 4lii settings first'); show('settings'); fsel = 4; renderSettings(); return; }
+    if (view !== 'phone') show('phone');
+    if (site) phSend('t=nav&u=' + encodeURIComponent(site));
+  }
+  function phStart() {
+    ph.on = true; ph.fails = 0; phCursor(); phMsg('Connecting to the phone…');
+    $('pimg0').style.display = 'none'; $('pimg1').style.display = 'none';
+    phFrame(); phAudio();
+  }
+  function phStop() { ph.on = false; phAudio(); $('ptype').style.display = 'none'; ph.typing = ''; }
+  function phOpenType(kind) {
+    ph.typing = kind;
+    $('plabel').textContent = kind === 'nav' ? 'Website address or search (OK to go)' : 'Text to type into the page (OK to send, then Enter is pressed)';
+    $('pin').value = '';
+    $('ptype').style.display = 'block';
+    $('pin').focus();
+  }
+  function phKey(e) {
+    var k = e.keyCode, now = new Date().getTime();
+    if (ph.typing) {
+      if (k === 13) {
+        e.preventDefault();
+        var v = $('pin').value;
+        if (ph.typing === 'nav') { if (v.trim()) phSend('t=nav&u=' + encodeURIComponent(v.trim())); }
+        else { if (v) phSend('t=text&s=' + encodeURIComponent(v)); setTimeout(function () { phSend('t=enter'); }, 250); }
+        $('pin').blur(); $('ptype').style.display = 'none'; ph.typing = '';
+      } else if (k === 461 || k === 27) {
+        e.preventDefault(); $('pin').blur(); $('ptype').style.display = 'none'; ph.typing = '';
+      }
+      return;
+    }
+    if (k >= 37 && k <= 40) {
+      e.preventDefault();
+      // Holding a key speeds the pointer up.
+      ph.held = now - ph.lastKey < 180 ? Math.min(ph.held + 1, 12) : 0; ph.lastKey = now;
+      var step = 12 + ph.held * 6;
+      if (k === 37) ph.x -= step; if (k === 39) ph.x += step;
+      if (k === 38) ph.y -= step; if (k === 40) ph.y += step;
+      // Pushing past the top or bottom edge scrolls the page.
+      if (ph.y < 0) { ph.y = 0; phSend('t=scroll&x=' + (ph.x / 1280).toFixed(3) + '&y=0.5&d=-1'); }
+      if (ph.y > 700) { ph.y = 700; phSend('t=scroll&x=' + (ph.x / 1280).toFixed(3) + '&y=0.5&d=1'); }
+      ph.x = Math.max(0, Math.min(1270, ph.x));
+      phCursor(); return;
+    }
+    if (k === 13) { e.preventDefault(); phSend('t=click&x=' + (ph.x / 1280).toFixed(4) + '&y=' + (ph.y / 720).toFixed(4)); return; }
+    if (k === 33 || k === 34) { e.preventDefault(); phSend('t=scroll&x=' + (ph.x / 1280).toFixed(3) + '&y=' + (ph.y / 720).toFixed(3) + '&d=' + (k === 34 ? 3 : -3)); return; }
+    if (k === 461 || k === 27 || k === 8) { e.preventDefault(); phSend('t=back'); return; }
+    if (k === 403) { e.preventDefault(); show('home'); return; }
+    if (k === 404) { e.preventDefault(); phOpenType('text'); return; }
+    if (k === 405) { e.preventDefault(); phOpenType('nav'); return; }
+    if (k === 406) { e.preventDefault(); phSend('t=reload'); return; }
+    if (k === 417) { e.preventDefault(); phSend('t=forward'); return; }
+    if (k === 412) { e.preventDefault(); phSend('t=back'); return; }
+  }
+  function show(v) {
+    view = v;
+    if (v !== 'phone' && ph.on) phStop();
+    ['home', 'claude', 'settings', 'phone'].forEach(function (x) { $(x).style.display = x === v ? 'block' : 'none'; });
+    if (v === 'phone') phStart();
+    if (v === 'claude') { $('cmodel').textContent = MODELS[cfg.model].name; renderChat(); $('cin').focus(); $('cin').className = 'sel'; }
+    if (v === 'settings') { fsel = 0; renderSettings(); }
+    if (v === 'home') { noteRender(); renderHome(); }
+  }
+
+  // ---------- Claude ----------
+  var SYSTEM = 'You are Claude, running in the 4lii TV app on the user\'s LG TV. The user types with a TV remote, so messages are short. ' +
+    'Reply in the language the user writes in (often Persian). Keep answers brief and easy to read from a sofa: short paragraphs, plain text, no Markdown tables, headings or code blocks unless asked.';
+  var chat = load('chat', []), busy = false;
+  // Drops failed replies and the questions they answered, so a retry isn't sent twice.
+  function clean(list) { return list.filter(function (m, i) { return !m.err && !(m.role === 'user' && list[i + 1] && list[i + 1].err); }); }
+  function renderChat() {
+    var box = $('msgs');
+    if (!chat.length) { box.innerHTML = '<div class="m a">' + (cfg.key ? 'Hi! Type a question below and press OK.\nسلام! سؤالت رو بنویس و OK رو بزن.' : 'Add your Claude API key first: Back › 4lii settings.\nاول کلید API رو در تنظیمات 4lii وارد کن.') + '</div>'; return; }
+    box.innerHTML = chat.map(function (m) { return '<div class="m ' + (m.err ? 'e' : m.role === 'user' ? 'u' : 'a') + '">' + esc(m.content) + '</div>'; }).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+  function send() {
+    var text = ($('cin').value || '').trim();
+    if (!text || busy) return;
+    if (!cfg.key) { toast('Add your Claude API key in 4lii settings first'); return; }
+    $('cin').value = '';
+    chat = clean(chat);
+    chat.push({ role: 'user', content: text });
+    var reply = { role: 'assistant', content: '…' };
+    chat.push(reply); renderChat(); busy = true;
+    var msgs = chat.slice(0, -1).slice(-20).map(function (m) { return { role: m.role, content: m.content }; });
+    var x = new XMLHttpRequest(), seen = 0, buf = '', got = '';
+    x.open('POST', 'https://api.anthropic.com/v1/messages');
+    x.setRequestHeader('content-type', 'application/json');
+    x.setRequestHeader('x-api-key', cfg.key);
+    x.setRequestHeader('anthropic-version', '2023-06-01');
+    x.setRequestHeader('anthropic-dangerous-direct-browser-access', 'true');
+    x.timeout = 120000;
+    function feed() {
+      if (x.status !== 200) return;
+      buf += x.responseText.slice(seen); seen = x.responseText.length;
+      var parts = buf.split('\n'); buf = parts.pop();
+      parts.forEach(function (line) {
+        if (line.indexOf('data:') !== 0) return;
+        try {
+          var ev = JSON.parse(line.slice(5));
+          if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') { got += ev.delta.text; reply.content = got; }
+          else if (ev.type === 'error') { reply.content = 'Error: ' + (ev.error && ev.error.message); reply.err = true; }
+        } catch (e) {}
+      });
+      renderChat();
+    }
+    x.onprogress = feed;
+    x.onload = function () {
+      busy = false;
+      if (x.status === 200) { feed(); if (!got && !reply.err) reply.content = '(no answer)'; }
+      else {
+        var msg = 'HTTP ' + x.status;
+        try { msg = JSON.parse(x.responseText).error.message; } catch (e) {}
+        reply.content = (x.status === 401 ? 'The API key was not accepted: ' : x.status === 403 ? 'Access denied (this region may not be supported): ' : 'Claude error: ') + msg;
+        reply.err = true;
+      }
+      chat = chat.slice(-40); store('chat', clean(chat)); renderChat();
+    };
+    x.onerror = function () { busy = false; reply.content = 'Could not reach Claude (no internet, or the connection is blocked).'; reply.err = true; renderChat(); };
+    x.ontimeout = function () { busy = false; reply.content = 'Claude took too long to answer.'; reply.err = true; renderChat(); };
+    x.send(JSON.stringify({ model: MODELS[cfg.model].id, max_tokens: 1024, system: SYSTEM, messages: msgs, stream: true }));
+  }
+
+  // ---------- settings ----------
+  function renderSettings() {
+    for (var i = 0; i < 5; i++) $('f' + i).className = 'f' + (i === fsel ? ' sel' : '');
+    $('key').value = cfg.key;
+    $('model').textContent = MODELS[cfg.model].name;
+    var c = CITIES[cfg.city]; $('cityv').textContent = c[0] + ' · ' + c[1];
+    $('notein').value = cfg.note;
+    $('phonein').value = cfg.phone;
+    var inp = fsel === 0 ? $('key') : fsel === 3 ? $('notein') : fsel === 4 ? $('phonein') : null;
+    if (inp) inp.focus(); else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+  function saveField() {
+    if (fsel === 0) { var k = $('key').value.trim(); if (k !== cfg.key) { cfg.key = k; store('key', k); toast(k ? 'API key saved' : 'API key removed', true); } }
+    if (fsel === 3) { var n = $('notein').value; if (n !== cfg.note) { cfg.note = n; store('note', n); toast('Note saved', true); } }
+    if (fsel === 4) { var ph = $('phonein').value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); if (ph !== cfg.phone) { cfg.phone = ph; store('phone', ph); toast('Phone address saved', true); } }
+  }
+
+  // ---------- keys ----------
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode, back = k === 461 || k === 27 || (k === 8 && document.activeElement.tagName !== 'INPUT');
+    if (view === 'home') {
+      var n = TILES.length;
+      if (k === 37) sel = Math.max(0, sel - 1);
+      else if (k === 39) sel = Math.min(n - 1, sel + 1);
+      else if (k === 38) sel = Math.max(0, sel - 6);
+      else if (k === 40) sel = Math.min(n - 1, sel + 6);
+      else if (k === 13) { var t = TILES[sel]; if (t.go === 'phone') openPhone(); else if (t.go === 'claude' && !cfg.key) openPhone('https://claude.ai'); else if (t.go) show(t.go); else launch(t.app); e.preventDefault(); return; }
+      else if (back) { e.preventDefault(); try { window.close(); } catch (er) {} return; }
+      else return;
+      e.preventDefault(); renderHome(); return;
+    }
+    if (view === 'phone') { phKey(e); return; }
+    if (view === 'claude') {
+      if (back) { e.preventDefault(); $('cin').blur(); show('home'); }
+      else if (k === 13) { e.preventDefault(); send(); }
+      else if (k === 38) { e.preventDefault(); $('msgs').scrollTop -= 200; }
+      else if (k === 40) { e.preventDefault(); $('msgs').scrollTop += 200; }
+      else if (k === 403) { e.preventDefault(); if (!busy) { chat = []; store('chat', chat); renderChat(); toast('New chat', true); } }
+      return;
+    }
+    if (view === 'settings') {
+      if (back) { e.preventDefault(); saveField(); show('home'); weather(); return; }
+      if (k === 38 || k === 40) { e.preventDefault(); saveField(); fsel = Math.max(0, Math.min(4, fsel + (k === 40 ? 1 : -1))); renderSettings(); return; }
+      if (k === 13) { e.preventDefault(); saveField(); return; }
+      if ((k === 37 || k === 39) && (fsel === 1 || fsel === 2)) {
+        e.preventDefault();
+        var d = k === 39 ? 1 : -1;
+        if (fsel === 1) { cfg.model = (cfg.model + d + MODELS.length) % MODELS.length; store('model', cfg.model); }
+        else { cfg.city = (cfg.city + d + CITIES.length) % CITIES.length; store('city', cfg.city); }
+        renderSettings();
+      }
+    }
+  });
+
+  tick(); setInterval(tick, 10000);
+  weather(); setInterval(weather, 30 * 60000);
+  show('home');
+
+  // The small website icons (com.alii.w.*) start this app with {site: url}: show that site from the phone.
+  function launchParams() {
+    try { var p = window.PalmSystem && PalmSystem.launchParams; return typeof p === 'string' ? JSON.parse(p || '{}') : (p || {}); } catch (e) { return {}; }
+  }
+  // {phone: 'address'} sets the phone browser address (sent from the PC setup), {site: url} opens a site.
+  function handleLaunch() {
+    var p = launchParams();
+    if (p && typeof p.phone === 'string' && /^[0-9a-zA-Z.:-]+$/.test(p.phone)) { cfg.phone = p.phone; store('phone', p.phone); toast('Phone browser address set: ' + p.phone, true); }
+    if (p && p.site) openPhone(p.site);
+  }
+  handleLaunch();
+  document.addEventListener('webOSRelaunch', handleLaunch, false);
+})();
+</script>
+</body>
+</html>

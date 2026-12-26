@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weather</title>
+<style>
+  @font-face { font-family: 'Inter'; src: url(fonts/Inter-Regular.ttf); font-weight: normal; }
+  @font-face { font-family: 'Inter'; src: url(fonts/Inter-Bold.ttf); font-weight: bold; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; color: #fff; font-family: 'Inter', sans-serif; background: #0d2a4a; }
+  #bg { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: linear-gradient(160deg, #1e88e5, #0d47a1 55%, #0a1e3c); }
+  #bg.night { background: linear-gradient(160deg, #283593, #121858 55%, #070a1f); }
+  #bg.cloud { background: linear-gradient(160deg, #607d8b, #37474f 55%, #1a2327); }
+  #bg.rain { background: linear-gradient(160deg, #455a64, #263238 55%, #11171a); }
+  #now { position: absolute; left: 60px; top: 44px; width: 640px; height: 330px; }
+  #city { font-size: 30px; font-weight: bold; }
+  #updated { font-size: 17px; color: rgba(255,255,255,.65); margin-top: 2px; }
+  #bigicon { position: absolute; left: 0; top: 96px; width: 190px; height: 190px; }
+  #temp { position: absolute; left: 210px; top: 80px; font-size: 140px; font-weight: bold; line-height: 1; }
+  #cond { position: absolute; left: 218px; top: 236px; font-size: 30px; }
+  #details { position: absolute; right: 60px; top: 40px; width: 440px; }
+  .det { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; font-size: 23px; line-height: 46px; border-bottom: 1px solid rgba(255,255,255,.15); }
+  .det span:last-child { font-weight: bold; }
+  #aqi { margin-top: 12px; border-radius: 14px; padding: 8px 18px; font-size: 21px; line-height: 1.4; background: rgba(0,0,0,.25); }
+  #aqi b { font-size: 30px; }
+  #hours { position: absolute; right: 60px; left: 60px; top: 392px; height: 112px; background: rgba(0,0,0,.18); border-radius: 18px; }
+    .h { float: left; width: 12.5%; text-align: center; padding-top: 8px; }
+  .h .t { font-size: 17px; color: rgba(255,255,255,.75); }
+  .h svg { width: 44px; height: 44px; display: block; margin: 0 auto; }
+  .h .v { font-size: 20px; font-weight: bold; }
+  #days { position: absolute; right: 60px; left: 60px; top: 520px; height: 140px; }
+  .d { float: left; width: 13.2%; margin-right: 1.2%; height: 136px; background: rgba(0,0,0,.18); border-radius: 16px; text-align: center; padding-top: 8px; box-sizing: border-box; }
+  .d:last-child { margin-right: 0; }
+  .d .n { font-size: 19px; font-weight: bold; }
+  .d svg { width: 50px; height: 50px; display: block; margin: 2px auto; }
+  .d .r { font-size: 19px; } .d .r i { font-style: normal; color: rgba(255,255,255,.6); }
+  .d .p { font-size: 14px; color: #b3e5fc; }
+  #help { position: absolute; left: 60px; right: 60px; bottom: 16px; font-size: 17px; color: rgba(255,255,255,.6); }
+  .k { display: inline-block; padding: 0 10px; border-radius: 6px; background: rgba(255,255,255,.16); color: #fff; margin-right: 6px; }
+  .ky { background: #b59f00; } .kg { background: #2e7d32; }
+  #picker { position: absolute; left: 60px; top: 40px; width: 420px; height: 600px; background: #102038; border-radius: 18px; display: none; padding: 16px; box-sizing: border-box; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #picker h3 { margin: 0 0 10px; font-size: 24px; }
+  #plist div { font-size: 24px; line-height: 46px; padding: 0 14px; border-radius: 10px; }
+  #plist div.sel { background: #1e88e5; font-weight: bold; }
+  #msg { position: absolute; left: 50%; top: 300px; width: 700px; margin-left: -350px; text-align: center; font-size: 26px; background: rgba(0,0,0,.6); border-radius: 14px; padding: 18px; display: none; }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="now"><div id="city"></div><div id="updated"></div><div id="bigicon"></div><div id="temp"></div><div id="cond"></div></div>
+<div id="details"></div>
+<div id="hours"></div>
+<div id="days"></div>
+<div id="picker"><h3>Choose a city</h3><div id="plist"></div></div>
+<div id="msg"></div>
+<div id="help"><span class="k ky">Yellow</span>City &nbsp; <span class="k kg">Green</span>Refresh &nbsp; <span class="k">Back</span>Exit &nbsp;&nbsp; Data: Open-Meteo</div>
+<script src="cities.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function load(k, d) { try { var v = localStorage.getItem('alii.weather.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function store(k, v) { try { localStorage.setItem('alii.weather.' + k, JSON.stringify(v)); } catch (e) {} }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var city = load('city', 0); if (!(city >= 0 && city < CITIES.length)) city = 0; var picking = false, pickSel = 0, loading = false;
+  var WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  // WMO weather codes -> [Persian name, icon kind]
+  function wmo(c) {
+    if (c === 0) return ['Clear', 'sun'];
+    if (c === 1) return ['Mostly clear', 'sun'];
+    if (c === 2) return ['Partly cloudy', 'part'];
+    if (c === 3) return ['Cloudy', 'cloud'];
+    if (c === 45 || c === 48) return ['Fog', 'fog'];
+    if (c >= 51 && c <= 57) return ['Drizzle', 'rain'];
+    if (c >= 61 && c <= 67) return ['Rain', 'rain'];
+    if (c >= 71 && c <= 77) return ['Snow', 'snow'];
+    if (c >= 80 && c <= 82) return ['Showers', 'rain'];
+    if (c === 85 || c === 86) return ['Snow showers', 'snow'];
+    if (c >= 95) return ['Thunderstorm', 'storm'];
+    return ['—', 'cloud'];
+  }
+  var SUN = '<circle cx="32" cy="32" r="12" fill="#ffd54f"/><g stroke="#ffd54f" stroke-width="4" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="13"/><line x1="32" y1="51" x2="32" y2="58"/><line x1="6" y1="32" x2="13" y2="32"/><line x1="51" y1="32" x2="58" y2="32"/><line x1="13.6" y1="13.6" x2="18.5" y2="18.5"/><line x1="45.5" y1="45.5" x2="50.4" y2="50.4"/><line x1="13.6" y1="50.4" x2="18.5" y2="45.5"/><line x1="45.5" y1="18.5" x2="50.4" y2="13.6"/></g>';
+  var MOON = '<path d="M40 10a22 22 0 1 0 14 34A18 18 0 0 1 40 10z" fill="#fff59d"/>';
+  var CLOUD = '<path d="M20 50h26a11 11 0 0 0 1-22 15 15 0 0 0-29 4 9 9 0 0 0 2 18z" fill="#eceff1"/>';
+  function icon(kind, day) {
+    var s = '';
+    if (kind === 'sun') s = day ? SUN : MOON;
+    else if (kind === 'part') s = '<g transform="translate(-8,-8) scale(.8)">' + (day ? SUN : MOON) + '</g>' + CLOUD;
+    else if (kind === 'cloud') s = CLOUD;
+    else if (kind === 'fog') s = CLOUD + '<g stroke="#cfd8dc" stroke-width="4" stroke-linecap="round"><line x1="14" y1="56" x2="50" y2="56"/><line x1="20" y1="62" x2="44" y2="62"/></g>';
+    else if (kind === 'rain') s = '<g transform="translate(0,-6)">' + CLOUD + '</g><g stroke="#4fc3f7" stroke-width="4" stroke-linecap="round"><line x1="24" y1="50" x2="21" y2="58"/><line x1="34" y1="50" x2="31" y2="58"/><line x1="44" y1="50" x2="41" y2="58"/></g>';
+    else if (kind === 'snow') s = '<g transform="translate(0,-6)">' + CLOUD + '</g><g fill="#fff"><circle cx="22" cy="54" r="3"/><circle cx="33" cy="58" r="3"/><circle cx="44" cy="54" r="3"/></g>';
+    else if (kind === 'storm') s = '<g transform="translate(0,-6)">' + CLOUD + '</g><path d="M34 44l-8 12h7l-3 8 10-13h-7l3-7z" fill="#ffd54f"/>';
+    return '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
+  }
+  function aqiInfo(v) {
+    if (v <= 50) return ['Good', '#43a047'];
+    if (v <= 100) return ['Moderate', '#c0a000'];
+    if (v <= 150) return ['Unhealthy for sensitive groups', '#ef6c00'];
+    if (v <= 200) return ['Unhealthy', '#d32f2f'];
+    if (v <= 300) return ['Very unhealthy', '#7b1fa2'];
+    return ['Hazardous', '#6d1b1b'];
+  }
+  function r0(x) { return Math.round(x); }
+
+  function get(urls, cb) {
+    var i = 0;
+    (function next() {
+      if (i >= urls.length) { cb(null); return; }
+      var x = new XMLHttpRequest(), u = urls[i++];
+      x.open('GET', u); x.timeout = 15000;
+      x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} if (x.status === 200 && d) cb(d); else next(); };
+      x.onerror = x.ontimeout = next;
+      x.send();
+    })();
+  }
+  function both(path) { return ['https://' + path, 'http://' + path]; }   // plain http if the TV's TLS is too old
+
+  function render(data, aq, at) {
+    var c = data.current, day = c.is_day === 1, w = wmo(c.weather_code);
+    $('bg').className = !day ? 'night' : w[1] === 'rain' || w[1] === 'storm' ? 'rain' : w[1] === 'cloud' || w[1] === 'fog' ? 'cloud' : '';
+    $('city').innerHTML = esc(CITIES[city][0]);
+    var t = new Date(at), mm = t.getMinutes();
+    $('updated').innerHTML = 'Updated ' + t.getHours() + ':' + (mm < 10 ? '0' : '') + mm;
+    $('bigicon').innerHTML = icon(w[1], day);
+    $('temp').innerHTML = r0(c.temperature_2m) + '°';
+    $('cond').innerHTML = esc(w[0]);
+    var dd = data.daily, h = '';
+    h += '<div class="det"><span>Feels like</span><span>' + r0(c.apparent_temperature) + '°</span></div>';
+    h += '<div class="det"><span>Today high / low</span><span>' + r0(dd.temperature_2m_max[0]) + '° / ' + r0(dd.temperature_2m_min[0]) + '°</span></div>';
+    h += '<div class="det"><span>Humidity</span><span>' + c.relative_humidity_2m + '%</span></div>';
+    h += '<div class="det"><span>Wind</span><span>' + r0(c.wind_speed_10m) + ' km/h</span></div>';
+    if (aq && aq.current && aq.current.us_aqi !== null && aq.current.us_aqi !== undefined) {
+      var a = aq.current.us_aqi, ai = aqiInfo(a);
+      h += '<div id="aqi" style="background:' + ai[1] + '">Air quality: <b>' + a + '</b> — ' + esc(ai[0]) + (aq.current.pm2_5 !== null ? '<br><small>PM2.5: ' + r0(aq.current.pm2_5) + ' µg/m³</small>' : '') + '</div>';
+    }
+    $('details').innerHTML = h;
+    // next 8 hours, every 3 hours = 24 hours
+    var hh = data.hourly, out = '';
+    for (var i = 0; i < 8; i++) {
+      var k = i * 3; if (k >= hh.time.length) break;
+      var ht = hh.time[k].slice(11, 13), hw = wmo(hh.weather_code[k]);
+      out += '<div class="h"><div class="t">' + (i === 0 ? 'Now' : ht + ':00') + '</div>' + icon(hw[1], hh.is_day[k] === 1) + '<div class="v">' + r0(hh.temperature_2m[k]) + '°</div></div>';
+    }
+    $('hours').innerHTML = out;
+    out = '';
+    for (i = 0; i < Math.min(7, dd.time.length); i++) {
+      var p = dd.time[i].split('-'), dt = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])), dw = wmo(dd.weather_code[i]);
+      out += '<div class="d"><div class="n">' + (i === 0 ? 'Today' : WEEK[dt.getUTCDay()]) + '</div>' + icon(dw[1], true) +
+        '<div class="r">' + r0(dd.temperature_2m_max[i]) + '° <i>' + r0(dd.temperature_2m_min[i]) + '°</i></div>' +
+        '<div class="p">' + (dd.precipitation_probability_max[i] ? dd.precipitation_probability_max[i] + '% rain' : '&nbsp;') + '</div></div>';
+    }
+    $('days').innerHTML = out;
+  }
+  function msg(t) { var m = $('msg'); m.innerHTML = esc(t || ''); m.style.display = t ? 'block' : 'none'; }
+
+  function refresh() {
+    if (loading) return; loading = true;
+    var c = CITIES[city], ll = 'latitude=' + c[1] + '&longitude=' + c[2] + '&timezone=Asia%2FTehran';
+    var cached = load('data' + city, null);
+    if (cached) render(cached.w, cached.a, cached.t); else msg('Loading…');
+    get(both('api.open-meteo.com/v1/forecast?' + ll + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day' +
+      '&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=7&forecast_hours=24'), function (w) {
+      if (!w) { loading = false; msg(cached ? '' : 'No internet connection. Press Green to try again.'); return; }
+      get(both('air-quality-api.open-meteo.com/v1/air-quality?' + ll + '&current=us_aqi,pm2_5'), function (a) {
+        loading = false; msg('');
+        var now = Date.now(); store('data' + city, { w: w, a: a, t: now }); render(w, a, now);
+      });
+    });
+  }
+
+  function renderPicker() {
+    var html = '', top = Math.max(0, Math.min(pickSel - 5, CITIES.length - 11));
+    for (var i = top; i < Math.min(CITIES.length, top + 11); i++) html += '<div' + (i === pickSel ? ' class="sel"' : '') + '>' + esc(CITIES[i][0]) + '</div>';
+    $('plist').innerHTML = html;
+  }
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (picking) {
+      if (k === 38) pickSel = Math.max(0, pickSel - 1);
+      else if (k === 40) pickSel = Math.min(CITIES.length - 1, pickSel + 1);
+      else if (k === 13) { city = pickSel; store('city', city); picking = false; $('picker').style.display = 'none'; refresh(); }
+      else if (k === 461 || k === 8 || k === 27 || k === 405) { picking = false; $('picker').style.display = 'none'; }
+      else return;
+      e.preventDefault(); if (picking) renderPicker(); return;
+    }
+    if (k === 405 || k === 13) { picking = true; pickSel = city; $('picker').style.display = 'block'; renderPicker(); }
+    else if (k === 404) refresh();
+    else if (k === 461 || k === 8 || k === 27) { try { window.close(); } catch (er) {} }
+    else return;
+    e.preventDefault();
+  }, false);
+
+  refresh();
+  setInterval(refresh, 15 * 60 * 1000);
+})();
+</script>
+</body>
+</html>

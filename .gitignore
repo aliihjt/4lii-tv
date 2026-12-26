@@ -1,0 +1,23 @@
+# Signing key of the phone app: anyone with it could publish fake updates. Never commit it.
+phone-app/keys/
+*.jks
+*.keystore
+
+# Built files (make them with install-on-tv.sh and phone-app/build.sh; releases go on the GitHub Releases page)
+ipk/
+*.ipk
+*.apk
+*.idsig
+phone-app/build/
+phone-app/assets/
+__pycache__/
+
+# Local notes and experiments that are not part of the project
+tv-progress.html
+artwork-preview/
+laptop-share/
+start-laptop-share.sh
+phone-server/
+spotify/
+spotify-test/
+lgtv-key.json
