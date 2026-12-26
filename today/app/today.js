@@ -770,6 +770,25 @@
     if (k === 37 || k === 461 || k === 8 || k === 27) { setFocus(false); e.preventDefault(); }
   }, false);
 
+  // Magic Remote / mouse on the menu (pointer.js handles the pages): pointing opens a screen while the menu is active,
+  // a click opens it from anywhere.
+  window.pointerHook = function (type, x, y, e) {
+    var t = e && e.target, el, i;
+    if (ringing) return false;
+    for (el = t; el && el.parentNode && el.parentNode.id !== 'mlist'; el = el.parentNode) {}
+    if (!el || !el.parentNode) {
+      // On the page while the menu is active: pointing does nothing, a click first moves into the page.
+      if (body().className !== 'menu' || !$('menu') || $('menu').contains(t)) return false;
+      if (type === 'move') return true;
+      if (type === 'click' && cur.key && cur.focusable !== false) setFocus(true);
+      return false;
+    }
+    for (i = 0; el.previousElementSibling; el = el.previousElementSibling) i++;
+    if (type === 'click') { if (body().className !== 'menu') setFocus(false); if (i !== msel) open(i); return true; }
+    if (type === 'move') { if (body().className === 'menu' && i !== msel) open(i); return true; }
+    return false;
+  };
+
   renderMenu(); open(msel);
   setInterval(function () { if (cur === Dash) Dash.tick(); if (cur === World) World.tick(); }, 10000);
   setInterval(function () { Timer.tick(); }, 250);

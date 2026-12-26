@@ -16,6 +16,7 @@ It was made for a 2015 **LG 50LF651V (webOS 2)**, whose browser is too old for m
 and it uses an **old Android phone on the same Wi‑Fi** as a helper for the things the TV can't do by itself.
 
 Everything is plain HTML and ES5 JavaScript (no frameworks, no build step), so it runs on the TV's 2015 engine.
+Every app works with the remote's arrows and OK, the **Magic Remote pointer**, and a **USB or Bluetooth mouse** (point, click, scroll wheel, right click for Back).
 
 <p align="center"><img src="docs/apps.png" alt="All 4lii TV apps" width="85%"></p>
 
@@ -86,6 +87,8 @@ tools/          brand.py (all logos, banners, splash screens), ambient_gen.py, e
 ```
 
 Check that a page still runs on the TV's engine with `node tools/es5check.js some/app/index.html`.
+
+Pointer and mouse support lives in `tools/pointer.js` (one file for every app); after changing it, run `tools/sync-pointer.sh` to copy it into the apps.
 
 ## Data sources and credits
 

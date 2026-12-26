@@ -65,6 +65,7 @@ html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#0b2440;
 .f .val{font-size:26px}
 .f small{display:block;font-size:16px;color:#7fa6c9;margin-top:6px;line-height:1.35}
 </style>
+<script src="pointer.js"></script>
 </head>
 <body>
 <div id="home" class="view">
@@ -277,6 +278,19 @@ html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#0b2440;
     if (k === 417) { e.preventDefault(); phSend('t=forward'); return; }
     if (k === 412) { e.preventDefault(); phSend('t=back'); return; }
   }
+  // On the phone screen the Magic Remote or mouse points straight into the web page (pointer.js hands it over).
+  window.pointerHook = function (type, x, y, e) {
+    if (view !== 'phone' || ph.typing) return false;
+    var fx = (x / 1280).toFixed(4), fy = (y / 720).toFixed(4);
+    if (type === 'move') { ph.x = Math.max(0, Math.min(1270, x)); ph.y = Math.max(0, Math.min(710, y)); phCursor(); }
+    else if (type === 'click') { ph.x = x; ph.y = y; phCursor(); phSend('t=click&x=' + fx + '&y=' + fy); }
+    else if (type === 'wheel') {
+      var d = e.deltaY !== undefined ? e.deltaY : -(e.wheelDelta || 0), t = new Date().getTime();
+      if (d && t - (ph.lastWheel || 0) > 90) { ph.lastWheel = t; phSend('t=scroll&x=' + fx + '&y=' + fy + '&d=' + (d > 0 ? 1 : -1)); }
+    }
+    else if (type === 'back') phSend('t=back');
+    return true;
+  };
   function show(v) {
     view = v;
     if (v !== 'phone' && ph.on) phStop();
