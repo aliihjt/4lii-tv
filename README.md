@@ -9,7 +9,7 @@
   <img alt="No build step" src="https://img.shields.io/badge/apps-plain%20HTML%20%2B%20ES5-26a69a">
 </p>
 
-<p align="center"><a href="https://www.buymeacoffee.com/4liihjt"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="45"></a></p>
+<p align="center"><a href="https://nowpayments.io/donation/aliihjt"><img src="https://img.shields.io/badge/Donate_with-crypto-F7931A?style=for-the-badge&logo=bitcoin&logoColor=white" alt="Donate with crypto" height="35"></a></p>
 
 **4lii TV** is a set of free, open-source apps that give an old LG smart TV a second life.
 It was made for a 2015 **LG 50LF651V (webOS 2)**, whose browser is too old for most of today's web,
